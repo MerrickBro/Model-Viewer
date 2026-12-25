@@ -161,7 +161,7 @@ namespace ModelViewer
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
             base.OnFormClosed(e);
-            if (ready == null || mode != "auto" || e.CloseReason != CloseReason.UserClosing) return;
+            if (ready == null || mode != "auto" || e.CloseReason == CloseReason.WindowsShutDown) return;
             if (System.Diagnostics.Process.GetProcessesByName("Model-Viewer").Length > 1) return;
             try { Updater.InstallQuietly(ready); }
             catch (System.ComponentModel.Win32Exception) { Updater.Write(Data, "update-refused", found.Version.ToString()); }
