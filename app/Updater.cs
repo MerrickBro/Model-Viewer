@@ -19,7 +19,7 @@ namespace ModelViewer
         const string Latest = "https://api.github.com/repos/MerrickBro/Model-Viewer/releases/latest";
         static readonly TimeSpan Every = TimeSpan.FromHours(3);
         static readonly HttpClient Web = Client();
-        public static readonly Version Now = new Version(FileVersionInfo.GetVersionInfo(typeof(Updater).Assembly.Location).FileVersion);
+        public static Version Now = new Version(FileVersionInfo.GetVersionInfo(typeof(Updater).Assembly.Location).FileVersion);
 
         static HttpClient Client()
         {
@@ -44,6 +44,7 @@ namespace ModelViewer
         // -= Download and compare with the checksum GitHub lists =-
         public static async Task<string> Fetch(Release r)
         {
+            Sweep();
             var dir = Path.Combine(Path.GetTempPath(), "Model-Viewer-" + Guid.NewGuid().ToString("N"));
             var bytes = await Web.GetByteArrayAsync(r.Url);
             using (var h = SHA256.Create())
@@ -54,10 +55,30 @@ namespace ModelViewer
             return exe;
         }
 
+        // -= Old downloads =-
+        static void Sweep()
+        {
+            foreach (var d in new DirectoryInfo(Path.GetTempPath()).GetDirectories("Model-Viewer-*"))
+                try { if (DateTime.UtcNow - d.CreationTimeUtc > TimeSpan.FromDays(1)) d.Delete(true); } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
+        }
+
         // -= Installer closes this window and opens the same model again =-
         public static void Install(string exe, string model)
         {
             Process.Start(new ProcessStartInfo(exe, "/SILENT /SUPPRESSMSGBOXES /NORESTART /UPDATED=1 /REOPEN=\"" + model + "\"") { UseShellExecute = true });
+        }
+
+        // -= Installs after the last window closed, without opening it again =-
+        public static void InstallQuietly(string exe) { Process.Start(new ProcessStartInfo(exe, "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART") { UseShellExecute = true }); }
+
+        // -= Small notes kept beside the browser data: update mode, refused version =-
+        public static string Read(string dir, string name, string other)
+        {
+            try { return File.ReadAllText(Path.Combine(dir, name)).Trim(); } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { return other; }
+        }
+        public static void Write(string dir, string name, string text)
+        {
+            try { Directory.CreateDirectory(dir); File.WriteAllText(Path.Combine(dir, name), text); } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
         }
 
         // -= One automatic check every few hours =-

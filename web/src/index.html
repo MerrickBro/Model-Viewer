@@ -16,6 +16,7 @@
   <button id="ver" hidden></button>
   <button id="open">OPEN</button>
   <button id="panels" title="Tab">PANELS</button>
+  <button id="gear" title=",">SETTINGS</button>
 </header>
 
 <aside id="left" class="panel"><h2>FOLDER <span id="count"></span></h2><ul id="files"></ul></aside>
@@ -40,6 +41,26 @@
   <label class="set">LIGHT <input id="light" type="range" min="0.2" max="3" step="0.05" value="1"></label>
   <div class="set"><button id="save" title="S">SAVE PNG</button></div>
 </nav>
+
+<dialog id="settings" aria-label="Settings">
+  <h2>SETTINGS <button id="shut" title="Esc">CLOSE</button></h2>
+  <section class="app">
+    <h3>UPDATES</h3>
+    <div class="row"><span>NEW VERSIONS</span><div class="set" data-pref="updates"><button data-v="auto">AUTOMATIC</button><button data-v="ask">ASK</button><button data-v="off">OFF</button></div></div>
+    <div class="row"><span id="verline"></span><button id="check">CHECK NOW</button></div>
+  </section>
+  <section class="app">
+    <h3>FILES</h3>
+    <div class="row"><span>OPEN WITH MODEL-VIEWER</span><button id="types">CHOOSE FILE TYPES</button></div>
+  </section>
+  <section>
+    <h3>STARTING VIEW</h3>
+    <div class="row"><span>LOOK</span><div class="set" data-pref="look"><button data-v="full">TEXTURED</button><button data-v="clay">CLAY</button><button data-v="wire">WIRE</button></div></div>
+    <div class="row"><span>GRID</span><div class="set" data-pref="grid"><button data-v="on">ON</button><button data-v="off">OFF</button></div></div>
+    <div class="row"><span>SIDE PANELS</span><div class="set" data-pref="side"><button data-v="on">ON</button><button data-v="off">OFF</button></div></div>
+    <div class="row"><span>SPIN</span><div class="set" data-pref="spin"><button data-v="on">ON</button><button data-v="off">OFF</button></div></div>
+  </section>
+</dialog>
 
 <div id="msg"></div>
 <input id="pick" type="file" multiple hidden>

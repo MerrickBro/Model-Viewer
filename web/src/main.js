@@ -10,7 +10,8 @@ const $ = id => document.getElementById(id);
 const host = window.chrome?.webview, preview = new URLSearchParams(location.search).has("preview");
 const files = new Files(), timer = new THREE.Timer();
 const saved = (() => { try { return JSON.parse(localStorage.viewer || "{}"); } catch { return {}; } })();
-const S = { mode: "full", grid: saved.grid !== false, spin: false, light: saved.light || 1, up: saved.up || {}, cur: null, parts: [], pick: null, job: 0 };
+const P = { look: "full", grid: saved.grid === false ? "off" : "on", side: "on", spin: "off", ...saved.prefs };
+const S = { mode: preview ? "full" : P.look, grid: P.grid === "on", spin: !preview && P.spin === "on", light: saved.light || 1, up: saved.up || {}, cur: null, parts: [], pick: null, job: 0 };
 let model = null, mixer = null, action = null, dirty = true, size = 1;
 
 // --== SCENE ==--
@@ -52,7 +53,7 @@ const wire = new THREE.MeshBasicMaterial({ color: 0xb0e0ff, wireframe: true });
 // --== HELPERS ==--
 const say = (t, bad) => { $("msg").textContent = t; $("msg").classList.toggle("bad", !!bad); };
 const tell = m => host?.postMessage(m);
-const keep = () => { try { localStorage.viewer = JSON.stringify({ grid: S.grid, light: S.light, up: S.up }); } catch {} };
+const keep = () => { try { localStorage.viewer = JSON.stringify({ prefs: P, light: S.light, up: S.up }); } catch {} };
 const num = n => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n.toLocaleString("en-US");
 
 // -= Free GPU memory of the old model =-
@@ -323,21 +324,45 @@ host?.addEventListener("message", ({ data: m }) => {
 });
 
 // -= Version button: checks on click, installs when there is a new one =-
-function update({ state, now, version }) {
+function update({ state, now, version, mode }) {
   const b = $("ver");
   b.hidden = false;
-  b.classList.toggle("new", state === "found");
+  b.classList.toggle("new", state === "found" || state === "waiting");
   b.disabled = /checking|loading|installing/.test(state);
-  b.title = state === "found" ? `Installed: ${now}` : "Check for updates";
-  b.textContent = { found: `UPDATE TO ${version}`, checking: "CHECKING", loading: "DOWNLOADING", installing: "INSTALLING", latest: `${now} UP TO DATE`, failed: "UPDATE FAILED" }[state] || now;
+  b.title = version ? `Installed: ${now}` : "Check for updates";
+  b.textContent = { found: `UPDATE TO ${version}`, waiting: `UPDATE TO ${version}`, checking: "CHECKING", loading: "DOWNLOADING", installing: "INSTALLING", latest: `${now} UP TO DATE`, failed: "UPDATE FAILED" }[state] || now;
+  $("verline").textContent = `VERSION ${now}` + ({ found: `, ${version} IS OUT`, waiting: `, ${version} INSTALLS WHEN YOU CLOSE`, checking: ", CHECKING", loading: ", DOWNLOADING", installing: ", INSTALLING", latest: ", UP TO DATE", failed: ", UPDATE FAILED" }[state] || "");
+  $("check").disabled = b.disabled;
+  $("check").textContent = state === "found" || state === "waiting" ? "INSTALL NOW" : "CHECK NOW";
+  P.updates = mode;
+  marksOn();
 }
-$("ver").onclick = () => tell({ type: "update" });
+$("ver").onclick = $("check").onclick = () => tell({ type: "update" });
+
+// --== SETTINGS ==--
+const marksOn = () => document.querySelectorAll("[data-pref] button").forEach(b => { const on = P[b.parentNode.dataset.pref] === b.dataset.v; b.classList.toggle("on", on); b.ariaPressed = on; });
+const USE = {
+  updates: v => tell({ type: "updates", mode: v }),
+  look: v => { S.mode = v; look(); },
+  grid: v => { if (S.grid !== (v === "on")) grid(); },
+  side: v => document.body.classList.toggle("bare", v === "off"),
+  spin: v => { if (S.spin !== (v === "on")) spin(); },
+};
+document.querySelectorAll("[data-pref] button").forEach(b => {
+  b.onclick = () => { const k = b.parentNode.dataset.pref; P[k] = b.dataset.v; USE[k](P[k]); marksOn(); keep(); };
+});
+const settings = () => { marksOn(); $("settings").showModal(); };
+$("gear").onclick = settings;
+$("shut").onclick = () => $("settings").close();
+$("settings").onclick = e => { if (e.target === $("settings")) $("settings").close(); };
+$("types").onclick = () => tell({ type: "types" });
+document.querySelectorAll(".app").forEach(s => { s.hidden = !host; });
 
 // --== BUTTONS AND KEYS ==--
 document.querySelectorAll("[data-mode]").forEach(b => { b.onclick = () => { S.mode = b.dataset.mode; look(); }; });
 document.querySelectorAll("[data-view]").forEach(b => { b.onclick = () => frame(DIRS[b.dataset.view]); });
 const flag = (id, on) => { $(id).classList.toggle("on", on); dirty = true; };
-const grid = () => { S.grid = !S.grid; flag("grid", S.grid); drawGrid(); keep(); };
+const grid = () => { S.grid = !S.grid; flag("grid", S.grid); drawGrid(); };
 const spin = () => { S.spin = !S.spin; flag("spin", S.spin); };
 const panels = () => document.body.classList.toggle("bare");
 const flip = () => {
@@ -367,10 +392,10 @@ const KEYS = {
   1: () => { S.mode = "full"; look(); }, 2: () => { S.mode = "clay"; look(); }, 3: () => { S.mode = "wire"; look(); },
   f: () => frame(DIRS.fit), g: grid, r: spin, u: flip, s: save, tab: panels, " ": play,
   h: () => { if (S.pick) { setPart(S.pick, !S.pick.visible); } }, escape: () => choose(null),
-  arrowleft: () => step(-1), arrowright: () => step(1), pageup: () => step(-1), pagedown: () => step(1),
+  ",": settings, arrowleft: () => step(-1), arrowright: () => step(1), pageup: () => step(-1), pagedown: () => step(1),
 };
 addEventListener("keydown", e => {
-  if (preview || e.ctrlKey || e.altKey || e.metaKey || /INPUT|SELECT/.test(e.target.tagName)) return;
+  if (preview || $("settings").open || e.ctrlKey || e.altKey || e.metaKey || /INPUT|SELECT/.test(e.target.tagName)) return;
   const k = KEYS[e.key.toLowerCase()];
   if (!k || (e.key === " " && e.target.tagName === "BUTTON")) return;
   e.preventDefault();
@@ -420,7 +445,8 @@ function tick(t) {
 document.body.classList.add("empty");
 document.body.classList.toggle("preview", preview);
 if (!preview) say(host ? "" : "DROP A MODEL OR ITS FOLDER HERE");
-flag("grid", S.grid);
+flag("grid", S.grid); flag("spin", S.spin);
+document.body.classList.toggle("bare", !preview && P.side === "off");
 light(); resize(); look();
 requestAnimationFrame(tick);
 window.viewer = { state: () => `lost=${gl.getContext().isContextLost()} losses=${losses} canvas=${canvas.width}x${canvas.height} drawn=${gl.info.render.frame}`, S, files, take, show, frame, DIRS, get model() { return model; } };

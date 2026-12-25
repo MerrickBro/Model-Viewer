@@ -142,6 +142,26 @@ Start-Sleep 5
 [T]::Screen("$shots\after-update.png")
 Check ($one.HasExited -and [bool]$again) "update closes the app and opens the same model again"
 
+# --== AUTOMATIC UPDATE WHEN THE WINDOW CLOSES ==--
+Get-Process Model-Viewer -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep 2
+$data = "$env:LOCALAPPDATA\MerrickBro\Model-Viewer"
+$latest = [version](Invoke-RestMethod "https://api.github.com/repos/MerrickBro/Model-Viewer/releases/latest").tag_name.TrimStart("v")
+function Installed { [version][Diagnostics.FileVersionInfo]::GetVersionInfo($app).FileVersion }
+foreach ($mode in "off", "auto") {
+  Set-Content "$data\update-mode" $mode
+  Remove-Item "$data\update-check" -ErrorAction SilentlyContinue
+  $one = Start-Process $app -ArgumentList "--as", "0.0.1", "`"$models\scene.blend`"" -PassThru
+  Start-Sleep 15
+  [T]::Screen("$shots\update-$mode.png")
+  $one.CloseMainWindow() | Out-Null
+  $want = if ($mode -eq "auto") { $latest } else { [version]$env:VERSION }
+  foreach ($i in 1..40) { if ($mode -eq "auto" -and (Test-Path $app) -and (Installed) -eq $want -and -not (Get-Process "Model-Viewer Installer*" -ErrorAction SilentlyContinue)) { break }; Start-Sleep -Milliseconds 500 }
+  Check ($one.HasExited -and (Installed) -eq $want -and -not (Get-Process Model-Viewer -ErrorAction SilentlyContinue)) "updates $mode`: closing leaves $(Installed), wanted $want"
+}
+$p = Start-Process (Resolve-Path $Installer) -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
+Check ((Installed) -eq [version]$env:VERSION) "installs over another version"
+
 # --== UNINSTALL ==--
 $p = Start-Process "$env:ProgramFiles\Model-Viewer\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
 Start-Sleep 3

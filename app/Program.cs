@@ -17,6 +17,7 @@ namespace ModelViewer
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             if (args.Length == 2 && args[0] == "--update-test") return UpdateTest(args[1]);
+            if (args.Length > 2 && args[0] == "--as") { Updater.Now = new Version(args[1]); args = args.Skip(2).ToArray(); }
             var shot = args.Length == 3 && args[0] == "--shot" ? args[2] : null;
             var path = shot != null ? args[1] : args.FirstOrDefault();
             var win = new MainWindow(path, shot);
@@ -46,7 +47,7 @@ namespace ModelViewer
         static readonly string Data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MerrickBro", "Model-Viewer");
         readonly ViewerControl view = new ViewerControl(false);
         readonly string shot;
-        string current;
+        string current, mode, ready;
         Release found;
         bool busy;
         public int Code;
@@ -54,6 +55,7 @@ namespace ModelViewer
         public MainWindow(string path, string shot)
         {
             this.shot = shot;
+            mode = Updater.Read(Data, "update-mode", "auto");
             Text = "Model-Viewer";
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             BackColor = view.BackColor;
@@ -106,9 +108,17 @@ namespace ModelViewer
             if (type == "ready" && shot == null)
             {
                 Say("idle");
-                if (Updater.Due(Data)) await Look(true);
+                if (mode != "off" && Updater.Due(Data)) await Look(true);
             }
             if (type == "update") { if (found != null) await Update(); else await Look(false); }
+            if (type == "updates")
+            {
+                mode = m["mode"] as string;
+                Updater.Write(Data, "update-mode", mode);
+                Say(found != null ? "found" : "idle");
+                if (found != null) await Prepare(); else if (mode != "off") await Look(true);
+            }
+            if (type == "types") System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:defaultapps?registeredAppMachine=Model-Viewer") { UseShellExecute = true });
             if (type == "shown" || type == "failed") Text = m["name"] + " - Model-Viewer";
             if (shot == null || (type != "shown" && type != "failed")) return;
             await System.Threading.Tasks.Task.Delay(1500);
@@ -118,7 +128,7 @@ namespace ModelViewer
             Close();
         }
 
-        void Say(string state) { view.Tell(new { type = "update", state, now = Updater.Now.ToString(), version = found?.Version.ToString() }); }
+        void Say(string state) { if (!IsDisposed) view.Tell(new { type = "update", mode, state = state == "found" && ready != null && mode == "auto" ? "waiting" : state, now = Updater.Now.ToString(), version = found?.Version.ToString() }); }
 
         // -= Ask GitHub for a newer release =-
         async System.Threading.Tasks.Task Look(bool quiet)
@@ -134,6 +144,27 @@ namespace ModelViewer
             }
             catch (Exception) { Say(quiet ? "idle" : "failed"); }
             busy = false;
+            if (found != null) await Prepare();
+        }
+
+        // -= Automatic mode: download now, install when the last window closes =-
+        async System.Threading.Tasks.Task Prepare()
+        {
+            if (busy || mode != "auto" || ready != null || Updater.Read(Data, "update-refused", "") == found.Version.ToString()) return;
+            busy = true;
+            Say("loading");
+            try { ready = await Updater.Fetch(found); } catch (Exception) { }
+            busy = false;
+            Say("found");
+        }
+
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            base.OnFormClosed(e);
+            if (ready == null || mode != "auto" || e.CloseReason != CloseReason.UserClosing) return;
+            if (System.Diagnostics.Process.GetProcessesByName("Model-Viewer").Length > 1) return;
+            try { Updater.InstallQuietly(ready); }
+            catch (System.ComponentModel.Win32Exception) { Updater.Write(Data, "update-refused", found.Version.ToString()); }
         }
 
         // -= Download, then hand over to the installer =-
@@ -142,7 +173,7 @@ namespace ModelViewer
             if (busy) return;
             busy = true;
             Say("loading");
-            try { Updater.Install(await Updater.Fetch(found), current ?? ""); Say("installing"); }
+            try { Updater.Install(ready ?? await Updater.Fetch(found), current ?? ""); ready = null; Say("installing"); }
             catch (System.ComponentModel.Win32Exception) { Say("found"); }
             catch (Exception) { Say("failed"); }
             busy = false;
