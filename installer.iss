@@ -70,13 +70,27 @@ Root: HKLM; Subkey: "{#Classes}\CLSID\{{#Clsid}\InprocServer32"; ValueType: stri
 Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\PreviewHandlers"; ValueType: string; ValueName: "{{#Clsid}"; ValueData: "Model-Viewer Preview"; Flags: uninsdeletevalue
 
 [Run]
+Filename: "{app}\Model-Viewer.exe"; Parameters: "{code:Reopen}"; Flags: nowait runasoriginaluser; Check: Updated
 Filename: "ms-settings:defaultapps?registeredAppMachine=Model-Viewer"; Description: "Pick which files open with Model-Viewer"; Flags: shellexec nowait postinstall skipifsilent unchecked
 
 [Code]
 const
-  Kinds = 'obj,blend,glb,gltf,stl,fbx,ply,dae,3mf';
+  Kinds = 'obj,mtl,blend,glb,gltf,stl,fbx,ply,dae,3mf';
   Prev = 'Software\MerrickBro\Model-Viewer\Previous';
   Mine = 'ModelViewer.File';
+
+// -= Started by the app's own update button =-
+function Updated(): Boolean;
+begin
+  Result := ExpandConstant('{param:updated|0}') = '1';
+end;
+
+function Reopen(Param: String): String;
+begin
+  Result := ExpandConstant('{param:reopen|}');
+  if Result <> '' then
+    Result := '"' + Result + '"';
+end;
 
 function CodeBase(Param: String): String;
 begin
@@ -90,8 +104,8 @@ procedure StopOurs();
 var
   Code: Integer;
 begin
-  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /T /IM Model-Viewer.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
-  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /T /IM prevhost.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM Model-Viewer.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM prevhost.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;

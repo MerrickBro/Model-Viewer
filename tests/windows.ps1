@@ -17,7 +17,7 @@ $p = Start-Process (Resolve-Path $Installer) -ArgumentList "/VERYSILENT", "/SUPP
 Check ($p.ExitCode -eq 0 -and (Test-Path $app)) "installs"
 
 # --== OPEN EVERY FORMAT ==--
-foreach ($f in Get-ChildItem $models -File | Where-Object Extension -notin ".mtl", ".json") {
+foreach ($f in Get-ChildItem $models -File | Where-Object Extension -ne ".json") {
   $png = "$shots\open-$($f.Name -replace '\W','-').png"
   $p = Start-Process $app -ArgumentList "--shot", "`"$($f.FullName)`"", "`"$png`"" -PassThru
   $null = $p.Handle
@@ -63,7 +63,7 @@ public static class T {
 $iid = "{8895b1c6-b41f-4c1c-a562-0d564250836f}"
 
 # --== REGISTERED FOR EVERY TYPE ==--
-foreach ($x in ".obj", ".blend", ".glb", ".gltf", ".stl", ".fbx", ".ply", ".dae", ".3mf") {
+foreach ($x in ".obj", ".mtl", ".blend", ".glb", ".gltf", ".stl", ".fbx", ".ply", ".dae", ".3mf") {
   $exe = [T]::Assoc(2, $x, "open"); $ph = [T]::Assoc(16, $x, $iid)
   Check ($exe -eq $app) "double click $x -> $exe"
   Check ($ph -match "8D0F9C57") "preview $x -> $ph"
@@ -79,7 +79,7 @@ Check ([bool]$w) "double click opens Test Model.obj"
 Get-Process Model-Viewer -ErrorAction SilentlyContinue | Stop-Process -Force
 
 # --== PREVIEW THROUGH THE WINDOWS PREVIEW HOST ==--
-foreach ($n in "Test Model.obj", "scene.blend", "ring.glb") {
+foreach ($n in "Test Model.obj", "Test Model.mtl", "scene.blend", "ring.glb") {
   $t = try { [T]::Preview("8D0F9C57-3B0E-4E0B-9B53-6A1F7C2E4D90", "$models\$n", $log, "$shots\preview-$($n -replace '\W','-').png") } catch { "$_" }
   Check ($t -match "type, shown" -and $t -match "missing, 0") "previews $n`: $t"
 }
@@ -100,6 +100,21 @@ Start-Sleep 2
 [T]::Screen("$shots\explorer.png")
 $t = if (Test-Path $log) { Get-Content $log -Raw } else { "nothing" }
 Check ($t -match "type, shown") "File Explorer shows the preview: $t"
+
+# --== UPDATE ==--
+$note = "$shots\update.txt"
+$p = Start-Process $app -ArgumentList "--update-test", "`"$note`"" -Wait -PassThru
+$t = Get-Content $note -Raw
+Check ($p.ExitCode -eq 0 -and $t -match "got=\d+\.\d+\.\d+ .+Installer\.exe") "downloads and verifies the latest release: $t"
+Check ([Diagnostics.FileVersionInfo]::GetVersionInfo($app).FileVersion -eq $env:VERSION) "app version is $env:VERSION"
+$one = Start-Process $app -ArgumentList "`"$models\scene.blend`"" -PassThru
+Start-Sleep 5
+$p = Start-Process (Resolve-Path $Installer) -ArgumentList "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/UPDATED=1", "/REOPEN=`"$models\scene.blend`"" -PassThru
+$again = $null
+foreach ($i in 1..60) { $again = Get-Process Model-Viewer -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $one.Id -and $_.MainWindowTitle -like "scene.blend*" }; if ($again) { break }; Start-Sleep -Milliseconds 500 }
+Start-Sleep 5
+[T]::Screen("$shots\after-update.png")
+Check ($one.HasExited -and [bool]$again) "update closes the app and opens the same model again"
 
 # --== UNINSTALL ==--
 $p = Start-Process "$env:ProgramFiles\Model-Viewer\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru

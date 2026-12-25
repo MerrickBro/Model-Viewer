@@ -16,11 +16,24 @@ namespace ModelViewer
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            if (args.Length == 2 && args[0] == "--update-test") return UpdateTest(args[1]);
             var shot = args.Length == 3 && args[0] == "--shot" ? args[2] : null;
             var path = shot != null ? args[1] : args.FirstOrDefault();
             var win = new MainWindow(path, shot);
             Application.Run(win);
             return win.Code;
+        }
+
+        // -= Fetch the latest release as if this one were older =-
+        static int UpdateTest(string note)
+        {
+            try
+            {
+                var got = System.Threading.Tasks.Task.Run(async () => { var r = await Updater.Check(new Version(0, 0)); return r.Version + " " + await Updater.Fetch(r); }).Result;
+                File.WriteAllText(note, "now=" + Updater.Now + " got=" + got);
+                return 0;
+            }
+            catch (Exception x) { File.WriteAllText(note, x.ToString()); return 1; }
         }
     }
 
@@ -33,6 +46,9 @@ namespace ModelViewer
         static readonly string Data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MerrickBro", "Model-Viewer");
         readonly ViewerControl view = new ViewerControl(false);
         readonly string shot;
+        string current;
+        Release found;
+        bool busy;
         public int Code;
 
         public MainWindow(string path, string shot)
@@ -69,6 +85,7 @@ namespace ModelViewer
         {
             if (path == null) return;
             if (!File.Exists(path)) { MessageBox.Show(this, "File not found:\n" + path, "Model-Viewer"); return; }
+            current = Path.GetFullPath(path);
             Text = Path.GetFileName(path) + " - Model-Viewer";
             view.Open(path);
         }
@@ -86,6 +103,12 @@ namespace ModelViewer
         {
             var type = m["type"] as string;
             if (type == "open") BeginInvoke((Action)Pick);
+            if (type == "ready" && shot == null)
+            {
+                Say("idle");
+                if (Updater.Due(Data)) await Look(true);
+            }
+            if (type == "update") { if (found != null) await Update(); else await Look(false); }
             if (type == "shown" || type == "failed") Text = m["name"] + " - Model-Viewer";
             if (shot == null || (type != "shown" && type != "failed")) return;
             await System.Threading.Tasks.Task.Delay(1500);
@@ -95,9 +118,39 @@ namespace ModelViewer
             Close();
         }
 
+        void Say(string state) { view.Tell(new { type = "update", state, now = Updater.Now.ToString(), version = found?.Version.ToString() }); }
+
+        // -= Ask GitHub for a newer release =-
+        async System.Threading.Tasks.Task Look(bool quiet)
+        {
+            if (busy) return;
+            busy = true;
+            if (!quiet) Say("checking");
+            try
+            {
+                found = await Updater.Check(Updater.Now);
+                if (found != null) Updater.Forget(Data);
+                Say(found != null ? "found" : quiet ? "idle" : "latest");
+            }
+            catch (Exception) { Say(quiet ? "idle" : "failed"); }
+            busy = false;
+        }
+
+        // -= Download, then hand over to the installer =-
+        new async System.Threading.Tasks.Task Update()
+        {
+            if (busy) return;
+            busy = true;
+            Say("loading");
+            try { Updater.Install(await Updater.Fetch(found), current ?? ""); Say("installing"); }
+            catch (System.ComponentModel.Win32Exception) { Say("found"); }
+            catch (Exception) { Say("failed"); }
+            busy = false;
+        }
+
         void Pick()
         {
-            var list = string.Join(";", ViewerControl.Models.Select(x => "*" + x));
+            var list = string.Join(";", ViewerControl.Models.Concat(new[] { ".mtl" }).Select(x => "*" + x));
             using (var d = new OpenFileDialog { Filter = "3D models|" + list + "|All files|*.*" })
                 if (d.ShowDialog(this) == DialogResult.OK) Open(d.FileName);
         }

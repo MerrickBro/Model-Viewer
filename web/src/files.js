@@ -42,6 +42,19 @@ export class Files {
     return best;
   }
 
+  // -= The OBJ that uses an MTL: same name first, then whichever names it inside =-
+  async objFor(mtl) {
+    const dir = f => f.path.slice(0, f.path.length - f.name.length), stem = n => loose(n.toLowerCase().replace(/\.\w+$/, ""));
+    const objs = this.list.filter(f => ext(f.name) === "obj" && dir(f) === dir(mtl));
+    const same = objs.find(f => stem(f.name) === stem(mtl.name));
+    if (same) return same;
+    for (const f of objs) {
+      const text = new TextDecoder().decode(await this.bytes(f));
+      if ([...text.matchAll(/^mtllib\s+(.+)$/gm)].some(m => this.find(m[1].trim()) === mtl)) return f;
+    }
+    throw new Error("no OBJ file beside it uses it");
+  }
+
   async bytes(f) {
     const r = await fetch(f.url);
     if (!r.ok) throw new Error("the file could not be read");

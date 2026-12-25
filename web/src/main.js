@@ -150,6 +150,12 @@ async function show(f, stay) {
   listFiles();
   await new Promise(r => setTimeout(r, 20));
   try {
+    if (ext(f.name) === "mtl") {
+      f = await files.objFor(f);
+      if (job !== S.job) return;
+      S.cur = f;
+      listFiles();
+    }
     const m = await openModel(f, files);
     if (job !== S.job) return;
     clear();
@@ -291,7 +297,10 @@ function take(list) {
   const m = list.map(([p]) => files.list.find(f => f.path === p)).find(f => MODELS.includes(ext(f.name)));
   if (m) show(m);
   else if (cur) show(files.list.find(f => f.path === cur), true);
-  else say("NO 3D MODEL IN THERE", true);
+  else {
+    const mtl = files.list.find(f => ext(f.name) === "mtl");
+    if (mtl) show(mtl); else say("NO 3D MODEL IN THERE", true);
+  }
 }
 addEventListener("dragover", e => { e.preventDefault(); document.body.classList.add("drop"); });
 addEventListener("dragleave", e => { if (!e.relatedTarget) document.body.classList.remove("drop"); });
@@ -306,11 +315,23 @@ $("open").onclick = () => host ? tell({ type: "open" }) : $("pick").click();
 
 // -= Folder handed over by the Windows app =-
 host?.addEventListener("message", ({ data: m }) => {
+  if (m.type === "update") return update(m);
   if (m.type !== "folder") return;
   files.setFolder(m.base, m.files);
   const f = files.list.find(x => x.path === m.open);
   if (f) show(f);
 });
+
+// -= Version button: checks on click, installs when there is a new one =-
+function update({ state, now, version }) {
+  const b = $("ver");
+  b.hidden = false;
+  b.classList.toggle("new", state === "found");
+  b.disabled = /checking|loading|installing/.test(state);
+  b.title = state === "found" ? `Installed: ${now}` : "Check for updates";
+  b.textContent = { found: `UPDATE TO ${version}`, checking: "CHECKING", loading: "DOWNLOADING", installing: "INSTALLING", latest: `${now} UP TO DATE`, failed: "UPDATE FAILED" }[state] || now;
+}
+$("ver").onclick = () => tell({ type: "update" });
 
 // --== BUTTONS AND KEYS ==--
 document.querySelectorAll("[data-mode]").forEach(b => { b.onclick = () => { S.mode = b.dataset.mode; look(); }; });

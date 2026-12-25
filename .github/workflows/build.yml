@@ -86,4 +86,5 @@ jobs:
           name: Model-Viewer ${{ env.VERSION }}
           target_commitish: ${{ github.sha }}
           files: Model-Viewer Installer.exe
+          generate_release_notes: true
           make_latest: true
