@@ -148,6 +148,7 @@ namespace ModelViewer
             Told?.Invoke(m);
         }
 
+        public void Tell(object m) { if (web.CoreWebView2 != null) web.CoreWebView2.PostWebMessageAsJson(Json().Serialize(m)); }
         public Task<string> State() { return web.CoreWebView2.ExecuteScriptAsync("viewer.state()"); }
 
         public async Task Snap(string png)

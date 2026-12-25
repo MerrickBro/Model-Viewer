@@ -306,11 +306,23 @@ $("open").onclick = () => host ? tell({ type: "open" }) : $("pick").click();
 
 // -= Folder handed over by the Windows app =-
 host?.addEventListener("message", ({ data: m }) => {
+  if (m.type === "update") return update(m);
   if (m.type !== "folder") return;
   files.setFolder(m.base, m.files);
   const f = files.list.find(x => x.path === m.open);
   if (f) show(f);
 });
+
+// -= Version button: checks on click, installs when there is a new one =-
+function update({ state, now, version }) {
+  const b = $("ver");
+  b.hidden = false;
+  b.classList.toggle("new", state === "found");
+  b.disabled = /checking|loading|installing/.test(state);
+  b.title = state === "found" ? `Installed: ${now}` : "Check for updates";
+  b.textContent = { found: `UPDATE TO ${version}`, checking: "CHECKING", loading: "DOWNLOADING", installing: "INSTALLING", latest: `${now} UP TO DATE`, failed: "UPDATE FAILED" }[state] || now;
+}
+$("ver").onclick = () => tell({ type: "update" });
 
 // --== BUTTONS AND KEYS ==--
 document.querySelectorAll("[data-mode]").forEach(b => { b.onclick = () => { S.mode = b.dataset.mode; look(); }; });

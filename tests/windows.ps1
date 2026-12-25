@@ -101,6 +101,21 @@ Start-Sleep 2
 $t = if (Test-Path $log) { Get-Content $log -Raw } else { "nothing" }
 Check ($t -match "type, shown") "File Explorer shows the preview: $t"
 
+# --== UPDATE ==--
+$note = "$shots\update.txt"
+$p = Start-Process $app -ArgumentList "--update-test", "`"$note`"" -Wait -PassThru
+$t = Get-Content $note -Raw
+Check ($p.ExitCode -eq 0 -and $t -match "got=\d+\.\d+\.\d+ .+Installer\.exe") "downloads and verifies the latest release: $t"
+Check ([Diagnostics.FileVersionInfo]::GetVersionInfo($app).FileVersion -eq $env:VERSION) "app version is $env:VERSION"
+$one = Start-Process $app -ArgumentList "`"$models\scene.blend`"" -PassThru
+Start-Sleep 5
+$p = Start-Process (Resolve-Path $Installer) -ArgumentList "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/UPDATED=1", "/REOPEN=`"$models\scene.blend`"" -PassThru
+$again = $null
+foreach ($i in 1..60) { $again = Get-Process Model-Viewer -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $one.Id -and $_.MainWindowTitle -like "scene.blend*" }; if ($again) { break }; Start-Sleep -Milliseconds 500 }
+Start-Sleep 5
+[T]::Screen("$shots\after-update.png")
+Check ($one.HasExited -and [bool]$again) "update closes the app and opens the same model again"
+
 # --== UNINSTALL ==--
 $p = Start-Process "$env:ProgramFiles\Model-Viewer\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
 Start-Sleep 3

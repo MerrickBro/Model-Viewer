@@ -6,9 +6,13 @@ Opens OBJ (with MTL), BLEND, GLB, GLTF, STL, FBX, PLY, DAE and 3MF. Textures are
 
 ## Install
 
-Run `Model-Viewer Installer.exe` from the latest release. If Windows still opens a type in another program, set it under Settings > Apps > Default apps > Model-Viewer.
+Run `Model-Viewer Installer.exe` from the [latest release](https://github.com/MerrickBro/Model-Viewer/releases/latest). If Windows still opens a type in another program, set it under Settings > Apps > Default apps > Model-Viewer.
 
 Windows blocks previews of files downloaded from the internet. Right-click the file, Properties, tick Unblock.
+
+## Updates
+
+The app looks for a new [release](https://github.com/MerrickBro/Model-Viewer/releases) every few hours. When there is one, the version button at the top turns into UPDATE. Click it to install; the open model comes back afterwards. Clicking the version number checks right away.
 
 ## Keys
 
