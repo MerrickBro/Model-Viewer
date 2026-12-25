@@ -148,6 +148,8 @@ namespace ModelViewer
             Told?.Invoke(m);
         }
 
+        public Task<string> State() { return web.CoreWebView2.ExecuteScriptAsync("viewer.state()"); }
+
         public async Task Snap(string png)
         {
             using (var f = File.Create(png)) await web.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, f);

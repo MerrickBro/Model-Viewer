@@ -73,7 +73,7 @@ foreach ($x in ".obj", ".blend", ".glb", ".gltf", ".stl", ".fbx", ".ply", ".dae"
 Start-Process "$models\Test Model.obj"
 $w = $null
 foreach ($i in 1..60) { $w = Get-Process Model-Viewer -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -like "Test Model.obj*"; if ($w) { break }; Start-Sleep -Milliseconds 500 }
-Start-Sleep 6
+Start-Sleep 8
 [T]::Screen("$shots\double-click.png")
 Check ([bool]$w) "double click opens Test Model.obj"
 Get-Process Model-Viewer -ErrorAction SilentlyContinue | Stop-Process -Force
@@ -91,11 +91,15 @@ $k = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Modules\GlobalSet
 New-Item $k -Force | Out-Null
 Set-ItemProperty $k DetailsContainer ([byte[]](2, 0, 0, 0, 1, 0, 0, 0)) -Type Binary
 Remove-Item $log -ErrorAction SilentlyContinue
-Start-Process explorer.exe "/select,`"$models\Test Model.obj`""
+Start-Process explorer.exe "`"$models`""
+Start-Sleep 5
+$pane = (New-Object -ComObject Shell.Application).Windows() | Where-Object { $_.Document.Folder.Self.Path -eq $models } | Select-Object -First 1
+if ($pane) { $pane.Width = 960; $pane.Height = 680; $pane.Left = 20; $pane.Top = 10; $pane.Document.SelectItem($pane.Document.Folder.ParseName("Test Model.obj"), 29) }
 foreach ($i in 1..50) { if (Test-Path $log) { break }; Start-Sleep -Milliseconds 500 }
 Start-Sleep 2
 [T]::Screen("$shots\explorer.png")
-Write-Host "EXPLORER PANE: $(if (Test-Path $log) { Get-Content $log -Raw } else { 'no preview seen on this runner' })"
+$t = if (Test-Path $log) { Get-Content $log -Raw } else { "nothing" }
+Check ($t -match "type, shown") "File Explorer shows the preview: $t"
 
 # --== UNINSTALL ==--
 $p = Start-Process "$env:ProgramFiles\Model-Viewer\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru

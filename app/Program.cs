@@ -88,8 +88,9 @@ namespace ModelViewer
             if (type == "open") BeginInvoke((Action)Pick);
             if (type == "shown" || type == "failed") Text = m["name"] + " - Model-Viewer";
             if (shot == null || (type != "shown" && type != "failed")) return;
+            await System.Threading.Tasks.Task.Delay(1500);
             await view.Snap(shot);
-            File.WriteAllText(shot + ".txt", string.Join(" ", m.Select(k => k.Key + "=" + k.Value)));
+            File.WriteAllText(shot + ".txt", string.Join(" ", m.Select(k => k.Key + "=" + k.Value)) + " " + await view.State());
             Code = type == "shown" ? 0 : 1;
             Close();
         }
