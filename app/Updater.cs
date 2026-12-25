@@ -35,7 +35,7 @@ namespace ModelViewer
             var d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(await Web.GetStringAsync(Latest));
             var v = new Version(((string)d["tag_name"]).TrimStart('v'));
             if (v <= than) return null;
-            var a = ((IEnumerable<object>)d["assets"]).Cast<Dictionary<string, object>>().First(x => ((string)x["name"]).EndsWith(".exe"));
+            var a = ((System.Collections.IEnumerable)d["assets"]).Cast<Dictionary<string, object>>().First(x => ((string)x["name"]).EndsWith(".exe"));
             var sha = a.TryGetValue("digest", out var g) ? g as string : null;
             if (sha == null || !sha.StartsWith("sha256:")) throw new InvalidDataException("The release has no checksum");
             return new Release { Version = v, Url = (string)a["browser_download_url"], Sha = sha.Substring(7) };
