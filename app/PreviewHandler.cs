@@ -3,6 +3,7 @@ using System;
 using System.Drawing;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Windows.Forms;
 
 namespace ModelViewer
@@ -57,19 +58,38 @@ namespace ModelViewer
         // --== VARIABLES ==--
         static readonly Guid LocalLow = new Guid("A520A1A4-1780-4FF6-BD18-167343C5AF16");
         ViewerControl view;
-        Control sync = new Control();
         string file;
         IntPtr parent;
         RECT area;
         object site;
 
-        public PreviewHandler() { sync.CreateControl(); var h = sync.Handle; }
+        // -= One window thread of our own: Explorer's calls can land on any thread =-
+        static readonly Lazy<Control> Ui = new Lazy<Control>(() =>
+        {
+            Control c = null;
+            using (var up = new ManualResetEvent(false))
+            {
+                var t = new Thread(() =>
+                {
+                    c = new Control();
+                    c.CreateControl();
+                    var h = c.Handle;
+                    up.Set();
+                    Application.Run();
+                }) { IsBackground = true };
+                t.SetApartmentState(ApartmentState.STA);
+                t.Start();
+                up.WaitOne();
+            }
+            return c;
+        });
+        static void Later(Action a) { Ui.Value.BeginInvoke(a); }
 
         public void Initialize(string path, uint mode) { file = path; }
 
-        public void SetWindow(IntPtr hwnd, ref RECT rect) { parent = hwnd; area = rect; if (view != null) Attach(); }
+        public void SetWindow(IntPtr hwnd, ref RECT rect) { var r = rect; Later(() => { parent = hwnd; area = r; if (view != null) Attach(); }); }
 
-        public void SetRect(ref RECT rect) { area = rect; Fit(); }
+        public void SetRect(ref RECT rect) { var r = rect; Later(() => { area = r; Fit(); }); }
 
         void Fit() { if (view != null) view.Bounds = Rectangle.FromLTRB(area.Left, area.Top, area.Right, area.Bottom); }
 
@@ -86,11 +106,14 @@ namespace ModelViewer
 
         public void DoPreview()
         {
-            Unload();
-            view = new ViewerControl(true) { Visible = false };
-            Attach();
-            view.Open(file);
-            Run(view);
+            Later(() =>
+            {
+                Drop();
+                view = new ViewerControl(true) { Visible = false };
+                Attach();
+                view.Open(file);
+                Run(view);
+            });
         }
 
         // -= Browser data goes where a low-trust preview may write =-
@@ -120,10 +143,12 @@ namespace ModelViewer
             try { File.WriteAllText(log, DateTime.Now.ToString("s") + " " + text); } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
         }
 
-        public void Unload() { var v = view; view = null; v?.Dispose(); }
+        void Drop() { var v = view; view = null; v?.Dispose(); }
 
-        public void SetFocus() { view?.Focus(); }
-        public void QueryFocus(out IntPtr hwnd) { hwnd = GetFocus(); }
+        public void Unload() { Ui.Value.Invoke((Action)Drop); }
+
+        public void SetFocus() { Later(() => view?.Focus()); }
+        public void QueryFocus(out IntPtr hwnd) { hwnd = (IntPtr)Ui.Value.Invoke((Func<IntPtr>)GetFocus); }
         public int TranslateAccelerator(IntPtr msg) { return 1; }
 
         public void SetSite(object s) { site = s; }
@@ -135,7 +160,7 @@ namespace ModelViewer
             try { Marshal.ThrowExceptionForHR(Marshal.QueryInterface(u, ref iid, out p)); } finally { Marshal.Release(u); }
         }
 
-        public void GetWindow(out IntPtr hwnd) { hwnd = view != null ? view.Handle : IntPtr.Zero; }
+        public void GetWindow(out IntPtr hwnd) { hwnd = (IntPtr)Ui.Value.Invoke((Func<IntPtr>)(() => view != null ? view.Handle : IntPtr.Zero)); }
         public void ContextSensitiveHelp(bool enter) { throw new NotImplementedException(); }
     }
 }

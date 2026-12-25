@@ -84,7 +84,6 @@ foreach ($n in "Test Model.obj", "scene.blend", "ring.glb") {
   Check ($t -match "type, shown" -and $t -match "missing, 0") "previews $n`: $t"
 }
 
-Get-ChildItem "$env:USERPROFILE\AppData\LocalLow" -Recurse -Depth 3 -ErrorAction SilentlyContinue | Select-Object -First 30 FullName | Out-String | Write-Host
 Get-WinEvent -FilterHashtable @{ LogName = "Application"; StartTime = (Get-Date).AddMinutes(-6) } -ErrorAction SilentlyContinue | Where-Object { $_.Message -match "prevhost|Model-Viewer" } | Select-Object -First 5 | ForEach-Object { Write-Host "EVENT $($_.Message)" }
 
 # --== REAL FILE EXPLORER, PREVIEW PANE ON ==--
