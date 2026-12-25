@@ -1,0 +1,113 @@
+param([string]$Installer)
+$ErrorActionPreference = "Stop"
+
+# --== VARIABLES ==--
+$root = Split-Path $PSScriptRoot
+$models = Join-Path $root "tests\models"
+$shots = Join-Path $root "shots"
+$app = "$env:ProgramFiles\Model-Viewer\Model-Viewer.exe"
+$log = "$env:USERPROFILE\AppData\LocalLow\MerrickBro\Model-Viewer\preview.log"
+$bad = @()
+New-Item -ItemType Directory -Force $shots | Out-Null
+function Check($ok, $what) { Write-Host $(if ($ok) { "PASS" } else { "FAIL" }) $what; if (-not $ok) { $script:bad += $what } }
+
+# --== INSTALL ==--
+$old = (Get-Item "HKLM:\Software\Classes\.obj" -ErrorAction SilentlyContinue).GetValue("")
+$p = Start-Process (Resolve-Path $Installer) -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LOG=$shots\install.log" -Wait -PassThru
+Check ($p.ExitCode -eq 0 -and (Test-Path $app)) "installs"
+
+# --== OPEN EVERY FORMAT ==--
+foreach ($f in Get-ChildItem $models -File | Where-Object Extension -notin ".mtl", ".json") {
+  $png = "$shots\open-$($f.Name -replace '\W','-').png"
+  $p = Start-Process $app -ArgumentList "--shot", "`"$($f.FullName)`"", "`"$png`"" -PassThru
+  $null = $p.Handle
+  if (-not $p.WaitForExit(60000)) { $p.Kill() }
+  $txt = if (Test-Path "$png.txt") { Get-Content "$png.txt" -Raw } else { "nothing" }
+  Check ($p.ExitCode -eq 0 -and $txt -match "missing=0") "opens $($f.Name): $txt"
+}
+
+# --== SHELL TEST CODE ==--
+Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition @"
+using System; using System.Drawing; using System.IO; using System.Text; using System.Windows.Forms; using System.Runtime.InteropServices;
+[StructLayout(LayoutKind.Sequential)] public struct R { public int L, T, Rt, B; }
+[ComImport, Guid("8895b1c6-b41f-4c1c-a562-0d564250836f"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface IPH { void SetWindow(IntPtr h, ref R r); void SetRect(ref R r); void DoPreview(); void Unload(); void SetFocus(); void QueryFocus(out IntPtr h); [PreserveSig] int TA(IntPtr m); }
+[ComImport, Guid("b7d14566-0509-4cce-a71f-0a554233bd9b"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface IWF { void Initialize([MarshalAs(UnmanagedType.LPWStr)] string p, uint m); }
+public static class T {
+  [DllImport("shlwapi.dll", CharSet = CharSet.Unicode)] static extern int AssocQueryString(int f, int s, string a, string e, StringBuilder o, ref int n);
+  [DllImport("ole32.dll", PreserveSig = false)] static extern void CoCreateInstance([In] ref Guid c, IntPtr u, uint ctx, [In] ref Guid i, [MarshalAs(UnmanagedType.IUnknown)] out object o);
+  public static string Assoc(int what, string ext, string extra) { var b = new StringBuilder(1024); int n = 1024; return AssocQueryString(0, what, ext, extra, b, ref n) == 0 ? b.ToString() : ""; }
+  static void Pump(Func<bool> done, int ms) { var t = Environment.TickCount; while (!done() && Environment.TickCount - t < ms) { Application.DoEvents(); System.Threading.Thread.Sleep(20); } }
+  public static string Preview(string clsid, string file, string log, string png) {
+    if (File.Exists(log)) File.Delete(log);
+    using (var f = new Form { Text = "PREVIEW TEST", ClientSize = new Size(520, 640), StartPosition = FormStartPosition.Manual, Location = new Point(60, 40), TopMost = true }) {
+      f.Show(); Pump(() => false, 300);
+      Guid c = new Guid(clsid), u = new Guid("00000000-0000-0000-C000-000000000046"); object o;
+      CoCreateInstance(ref c, IntPtr.Zero, 4, ref u, out o);
+      ((IWF)o).Initialize(file, 0);
+      var h = (IPH)o; var r = new R { L = 0, T = 0, Rt = 260, B = 320 };
+      h.SetWindow(f.Handle, ref r); h.DoPreview();
+      r.Rt = 520; r.B = 640; h.SetRect(ref r);
+      Pump(() => File.Exists(log), 45000); Pump(() => false, 1500);
+      Grab(f.Bounds, png);
+      var t = File.Exists(log) ? File.ReadAllText(log) : "nothing";
+      h.Unload(); Marshal.FinalReleaseComObject(o);
+      return t;
+    }
+  }
+  public static void Grab(Rectangle b, string png) { using (var m = new Bitmap(b.Width, b.Height)) { using (var g = Graphics.FromImage(m)) g.CopyFromScreen(b.Location, Point.Empty, b.Size); m.Save(png); } }
+  public static void Screen(string png) { Grab(System.Windows.Forms.Screen.PrimaryScreen.Bounds, png); }
+}
+"@
+$iid = "{8895b1c6-b41f-4c1c-a562-0d564250836f}"
+
+# --== REGISTERED FOR EVERY TYPE ==--
+foreach ($x in ".obj", ".blend", ".glb", ".gltf", ".stl", ".fbx", ".ply", ".dae", ".3mf") {
+  $exe = [T]::Assoc(2, $x, "open"); $ph = [T]::Assoc(16, $x, $iid)
+  Check ($exe -eq $app) "double click $x -> $exe"
+  Check ($ph -match "8D0F9C57") "preview $x -> $ph"
+}
+
+# --== DOUBLE CLICK ==--
+Start-Process "$models\Test Model.obj"
+$w = $null
+foreach ($i in 1..60) { $w = Get-Process Model-Viewer -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -like "Test Model.obj*"; if ($w) { break }; Start-Sleep -Milliseconds 500 }
+Start-Sleep 8
+[T]::Screen("$shots\double-click.png")
+Check ([bool]$w) "double click opens Test Model.obj"
+Get-Process Model-Viewer -ErrorAction SilentlyContinue | Stop-Process -Force
+
+# --== PREVIEW THROUGH THE WINDOWS PREVIEW HOST ==--
+foreach ($n in "Test Model.obj", "scene.blend", "ring.glb") {
+  $t = try { [T]::Preview("8D0F9C57-3B0E-4E0B-9B53-6A1F7C2E4D90", "$models\$n", $log, "$shots\preview-$($n -replace '\W','-').png") } catch { "$_" }
+  Check ($t -match "type, shown" -and $t -match "missing, 0") "previews $n`: $t"
+}
+
+Get-WinEvent -FilterHashtable @{ LogName = "Application"; StartTime = (Get-Date).AddMinutes(-6) } -ErrorAction SilentlyContinue | Where-Object { $_.Message -match "prevhost|Model-Viewer" } | Select-Object -First 5 | ForEach-Object { Write-Host "EVENT $($_.Message)" }
+
+# --== REAL FILE EXPLORER, PREVIEW PANE ON ==--
+$k = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Modules\GlobalSettings\DetailsContainer"
+New-Item $k -Force | Out-Null
+Set-ItemProperty $k DetailsContainer ([byte[]](2, 0, 0, 0, 1, 0, 0, 0)) -Type Binary
+Remove-Item $log -ErrorAction SilentlyContinue
+Start-Process explorer.exe "`"$models`""
+Start-Sleep 5
+$pane = (New-Object -ComObject Shell.Application).Windows() | Where-Object { $_.Document.Folder.Self.Path -eq $models } | Select-Object -First 1
+if ($pane) { $pane.Width = 960; $pane.Height = 680; $pane.Left = 20; $pane.Top = 10; $pane.Document.SelectItem($pane.Document.Folder.ParseName("Test Model.obj"), 29) }
+foreach ($i in 1..50) { if (Test-Path $log) { break }; Start-Sleep -Milliseconds 500 }
+Start-Sleep 2
+[T]::Screen("$shots\explorer.png")
+$t = if (Test-Path $log) { Get-Content $log -Raw } else { "nothing" }
+Check ($t -match "type, shown") "File Explorer shows the preview: $t"
+
+# --== UNINSTALL ==--
+$p = Start-Process "$env:ProgramFiles\Model-Viewer\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
+Start-Sleep 3
+Check (-not (Test-Path $app)) "uninstalls"
+$now = (Get-Item "HKLM:\Software\Classes\.obj" -ErrorAction SilentlyContinue).GetValue("")
+Check ($now -ne "ModelViewer.File" -and "$now" -eq "$old") ".obj goes back to '$old' (now '$now')"
+Check ([T]::Assoc(16, ".obj", $iid) -notmatch "8D0F9C57") "preview is unregistered"
+
+if ($bad) { Write-Host "`n$($bad.Count) FAILED"; exit 1 }
+Write-Host "`nALL PASSED"

@@ -1,0 +1,13 @@
+Model-Viewer includes these unchanged or bundled:
+
+three.js, MIT License, Copyright 2010-2026 three.js authors
+https://github.com/mrdoob/three.js
+
+fzstd, MIT License, Copyright (c) 2020 Arjun Barrett
+https://github.com/101arrowz/fzstd
+
+Microsoft WebView2 SDK, BSD 3-Clause License, Copyright (C) Microsoft Corporation
+https://www.nuget.org/packages/Microsoft.Web.WebView2
+
+3270 font (subset), BSD 3-Clause and SIL Open Font License, Copyright 2011-2016 Ricardo Banffy and others
+https://github.com/rbanffy/3270font

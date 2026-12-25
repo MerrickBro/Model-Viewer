@@ -1,0 +1,89 @@
+name: build
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Viewer page
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Blend reader test
+        run: node tests/blend.mjs tests/models/scene.blend tests/models/scene.json
+
+      - name: Version
+        shell: pwsh
+        run: |
+          $base = (Get-Content VERSION -Raw).Trim()
+          $bump = git log -1 --format=%H -- VERSION
+          $n = git rev-list --count "$bump..HEAD"
+          "VERSION=$base.$n" >> $env:GITHUB_ENV
+
+      - name: App
+        shell: pwsh
+        run: |
+          dotnet build app/Model-Viewer.csproj -c Release -o out -p:FileVersion=$env:VERSION -p:InformationalVersion=$env:VERSION
+          if ($LASTEXITCODE) { throw "build failed" }
+          New-Item -ItemType Directory -Force pkg/ui | Out-Null
+          Copy-Item out/Model-Viewer.exe, out/Model-Viewer.exe.config, out/Microsoft.Web.WebView2.Core.dll, out/Microsoft.Web.WebView2.WinForms.dll, out/runtimes/win-x64/native/WebView2Loader.dll, THIRD-PARTY.txt pkg/
+          Copy-Item out/ui/index.html pkg/ui/
+
+      - name: Installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; if ($LASTEXITCODE) { throw "Inno Setup did not install" } }
+          & $iscc "/DAppVersion=$env:VERSION" installer.iss
+          if ($LASTEXITCODE) { throw "ISCC failed" }
+
+      - name: Install, open and preview test
+        shell: powershell
+        run: ./tests/windows.ps1 -Installer "Model-Viewer Installer.exe"
+
+      - name: Screenshots to the shots branch
+        if: always() && github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          [ -d shots ] || exit 0
+          cd shots && git init -q -b shots && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Screenshots for ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" shots
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Model-Viewer
+          path: |
+            Model-Viewer Installer.exe
+            shots
+
+      - name: Release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION }}
+          name: Model-Viewer ${{ env.VERSION }}
+          target_commitish: ${{ github.sha }}
+          files: Model-Viewer Installer.exe
+          make_latest: true
