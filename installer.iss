@@ -106,7 +106,8 @@ var
   I, Turn, Code: Integer;
 begin
   try
-    Wmi := CreateOleObject('WbemScripting.SWbemLocator').ConnectServer('.', 'root\cimv2');
+    Wmi := CreateOleObject('WbemScripting.SWbemLocator');
+    Wmi := Wmi.ConnectServer('.', 'root\cimv2');
     for Turn := 1 to 20 do
     begin
       Found := Wmi.ExecQuery('SELECT ProcessId FROM Win32_Process WHERE Name = "prevhost.exe" AND CommandLine LIKE "%{#HostId}%"');
