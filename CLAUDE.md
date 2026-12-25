@@ -1,0 +1,10 @@
+# Model-Viewer
+
+- `web/`: the viewer page (three.js), built by `build.mjs` to one `dist/index.html`. `main.js` screen and controls, `load.js` one loader per format, `files.js` finds side files by name, `mtl.js` OBJ materials, `blend.js` raw .blend reader, `blendscene.js` .blend to three.js.
+- `app/`: .NET Framework 4.8 program, so nothing extra to install. `ViewerControl.cs` holds the page in WebView2, `Program.cs` the window, `PreviewHandler.cs` the File Explorer preview (runs in prevhost.exe at low integrity, data in LocalLow).
+- `installer.iss`: file types and preview registration, with the old values put back on uninstall. The assembly version stays 1.0.0.0 because the registration names it.
+- The file type list is in `files.js`, `ViewerControl.cs`, `installer.iss` and `tests/windows.ps1`.
+- .blend addresses repeat between data blocks: always look them up through the owner (`Blend.find`).
+- `tests/blend.mjs` compares the reader with numbers exported from Blender. `tests/windows.ps1` installs, opens, previews and uninstalls on the CI runner; check its `shots` in the artifact.
+- `VERSION` is major.minor; the patch is the commit count since it changed. A push to `main` publishes a release.
+- Section headers `// --== NAME ==--`, one-line `// -= What it does =-` above functions, no other comments. UI text is upper case.

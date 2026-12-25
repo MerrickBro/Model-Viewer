@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model-Viewer</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<header id="top">
+  <b id="name">MODEL-VIEWER</b>
+  <span id="stats"></span>
+  <span class="gap"></span>
+  <button id="open">OPEN</button>
+  <button id="panels" title="Tab">PANELS</button>
+</header>
+
+<aside id="left" class="panel"><h2>FOLDER <span id="count"></span></h2><ul id="files"></ul></aside>
+<aside id="right" class="panel">
+  <h2>PARTS <button id="showall">SHOW ALL</button></h2>
+  <ul id="parts"></ul>
+  <div id="miss" hidden><h2>MISSING TEXTURES</h2><ul id="missing"></ul></div>
+  <div id="skip" hidden><h2>NOT SHOWN</h2><p id="notes"></p></div>
+</aside>
+
+<nav id="bar">
+  <div class="set" id="modes">
+    <button data-mode="full" title="1">TEXTURED</button><button data-mode="clay" title="2">CLAY</button><button data-mode="wire" title="3">WIRE</button>
+  </div>
+  <div class="set" id="views">
+    <button data-view="fit" title="F">FIT</button><button data-view="front">FRONT</button><button data-view="side">SIDE</button><button data-view="top">TOP</button>
+  </div>
+  <div class="set">
+    <button id="grid" title="G">GRID</button><button id="spin" title="R">SPIN</button><button id="axis" title="U">FLIP UP</button>
+  </div>
+  <div class="set" id="anim" hidden><button id="play" title="Space">PLAY</button><select id="clip" aria-label="Animation"></select></div>
+  <label class="set">LIGHT <input id="light" type="range" min="0.2" max="3" step="0.05" value="1"></label>
+  <div class="set"><button id="save" title="S">SAVE PNG</button></div>
+</nav>
+
+<div id="msg"></div>
+<input id="pick" type="file" multiple hidden>
+<script>/*SCRIPT*/</script>
+</body>
+</html>
