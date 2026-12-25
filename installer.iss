@@ -99,13 +99,13 @@ begin
   Result := 'file:///' + Result;
 end;
 
-// -= Close the app and the preview helper so files can be replaced =-
+// -= Close the app and our preview helper, not the one File Explorer draws its pane with =-
 procedure StopOurs();
 var
   Code: Integer;
 begin
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM Model-Viewer.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
-  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM prevhost.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /FI "IMAGENAME eq prevhost.exe" /FI "MODULES eq WebView2Loader.dll"', '', SW_HIDE, ewWaitUntilTerminated, Code);
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;

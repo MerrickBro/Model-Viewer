@@ -27,6 +27,7 @@ namespace ModelViewer
         HashSet<string> served = new HashSet<string>();
         int opens;
         bool ready;
+        static bool loaderSet;
 
         public event Action<IDictionary<string, object>> Told;
         public event Action<string> Dropped;
@@ -50,7 +51,7 @@ namespace ModelViewer
         // -= Start the browser part =-
         public async Task Start(string dataDir)
         {
-            CoreWebView2Environment.SetLoaderDllFolderPath(LoaderDir());
+            if (!loaderSet) { CoreWebView2Environment.SetLoaderDllFolderPath(LoaderDir()); loaderSet = true; }
             Directory.CreateDirectory(dataDir);
             var env = await CoreWebView2Environment.CreateAsync(null, dataDir);
             if (IsDisposed) return;

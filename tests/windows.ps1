@@ -57,6 +57,7 @@ public static class T {
     }
   }
   public static void Grab(Rectangle b, string png) { using (var m = new Bitmap(b.Width, b.Height)) { using (var g = Graphics.FromImage(m)) g.CopyFromScreen(b.Location, Point.Empty, b.Size); m.Save(png); } }
+  public static double Dark(Rectangle b) { using (var m = new Bitmap(b.Width, b.Height)) { using (var g = Graphics.FromImage(m)) g.CopyFromScreen(b.Location, Point.Empty, b.Size); int n = 0, d = 0; for (int x = 0; x < b.Width; x += 8) for (int y = 0; y < b.Height; y += 8) { n++; if (m.GetPixel(x, y).GetBrightness() < 0.75) d++; } return Math.Round((double)d / n, 2); } }
   public static void Screen(string png) { Grab(System.Windows.Forms.Screen.PrimaryScreen.Bounds, png); }
 }
 "@
@@ -100,6 +101,31 @@ Start-Sleep 2
 [T]::Screen("$shots\explorer.png")
 $t = if (Test-Path $log) { Get-Content $log -Raw } else { "nothing" }
 Check ($t -match "type, shown") "File Explorer shows the preview: $t"
+
+# --== SWITCH FILES, THEN REINSTALL WHILE THE PREVIEW IS OPEN ==--
+function Seen($name, $shot) {
+  Remove-Item $log -ErrorAction SilentlyContinue
+  $pane.Document.SelectItem($pane.Document.Folder.ParseName($name), 29)
+  foreach ($i in 1..40) { if (Test-Path $log) { break }; Start-Sleep -Milliseconds 500 }
+  Start-Sleep 2
+  [T]::Screen("$shots\$shot.png")
+  $t = if (Test-Path $log) { Get-Content $log -Raw } else { "nothing" }
+  $dark = [T]::Dark([Drawing.Rectangle]::new(720, 200, 200, 400))
+  Check ($t -match "type, shown" -and $dark -gt 0.8) "$shot (painted $dark): $t"
+}
+Seen "ring.glb" "switch-1"
+Seen "scene.blend" "switch-2"
+Seen "Test Model.obj" "switch-3"
+function Hosts { Get-CimInstance Win32_Process -Filter "Name='prevhost.exe'" }
+Hosts | ForEach-Object { Write-Host "HELPER $($_.ProcessId) $($_.CommandLine)" }
+$mine = @(Get-Process prevhost | Where-Object { $_.Modules.ModuleName -contains "WebView2Loader.dll" } | ForEach-Object Id)
+$p = Start-Process (Resolve-Path $Installer) -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LOG=$shots\reinstall.log" -PassThru
+$null = $p.Handle
+$p.WaitForExit(60000) | Out-Null
+$left = @(Hosts | ForEach-Object ProcessId)
+Check ($p.ExitCode -eq 0 -and $mine -and -not ($mine | Where-Object { $left -contains $_ }) -and $left) "reinstall closes our preview helper ($mine) and leaves File Explorer's ($left)"
+Seen "ring.glb" "reinstall-1"
+Seen "Test Model.obj" "reinstall-2"
 
 # --== UPDATE ==--
 $note = "$shots\update.txt"
