@@ -12,7 +12,13 @@ Windows blocks previews of files downloaded from the internet. Right-click the f
 
 ## Updates
 
-The app looks for a new [release](https://github.com/MerrickBro/Model-Viewer/releases) every few hours. When there is one, the version button at the top turns into UPDATE. Click it to install; the open model comes back afterwards. Clicking the version number checks right away.
+The app looks for a new [release](https://github.com/MerrickBro/Model-Viewer/releases) every few hours. SETTINGS decides what happens then:
+
+- AUTOMATIC (the default): it downloads in the background and installs when you close the last window. Windows asks for permission.
+- ASK: the version button at the top turns into UPDATE.
+- OFF: it only looks when you click the version number.
+
+UPDATE also works in automatic mode, for installing right away. The open model comes back afterwards.
 
 ## Keys
 
@@ -25,6 +31,7 @@ The app looks for a new [release](https://github.com/MerrickBro/Model-Viewer/rel
 | H, Esc | Hide the selected part, clear the selection |
 | Space | Play or pause animation |
 | S | Save PNG |
+| Comma | Settings |
 | Tab | Hide the panels |
 
 ## Blender files
