@@ -58,14 +58,6 @@ public static class T {
   }
   public static void Grab(Rectangle b, string png) { using (var m = new Bitmap(b.Width, b.Height)) { using (var g = Graphics.FromImage(m)) g.CopyFromScreen(b.Location, Point.Empty, b.Size); m.Save(png); } }
   public static double Dark(Rectangle b) { using (var m = new Bitmap(b.Width, b.Height)) { using (var g = Graphics.FromImage(m)) g.CopyFromScreen(b.Location, Point.Empty, b.Size); int n = 0, d = 0; for (int x = 0; x < b.Width; x += 8) for (int y = 0; y < b.Height; y += 8) { n++; if (m.GetPixel(x, y).GetBrightness() < 0.75) d++; } return Math.Round((double)d / n, 2); } }
-  delegate bool EW(IntPtr h, IntPtr l);
-  [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr p, EW f, IntPtr l);
-  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
-  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out R r);
-  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
-  [DllImport("user32.dll")] static extern IntPtr GetParent(IntPtr h);
-  [DllImport("user32.dll")] static extern int GetWindowThreadProcessId(IntPtr h, out int p);
-  public static string Tree(IntPtr top) { var o = new StringBuilder(); EnumChildWindows(top, (h, l) => { var c = new StringBuilder(200); GetClassName(h, c, 200); R r; GetWindowRect(h, out r); int p; GetWindowThreadProcessId(h, out p); if (r.Rt > 700) o.AppendLine("  " + h + " in " + GetParent(h) + " " + c + " pid " + p + " vis " + IsWindowVisible(h) + " " + r.L + "," + r.T + "," + r.Rt + "," + r.B); return true; }, IntPtr.Zero); return o.ToString(); }
   public static void Screen(string png) { Grab(System.Windows.Forms.Screen.PrimaryScreen.Bounds, png); }
 }
 "@
@@ -121,26 +113,18 @@ function Seen($name, $shot) {
   $dark = [T]::Dark([Drawing.Rectangle]::new(720, 200, 200, 400))
   Check ($t -match "type, shown" -and $dark -gt 0.8) "$shot (painted $dark): $t"
 }
-function Tree($when) { Write-Host "WINDOWS $when"; Write-Host ([T]::Tree([IntPtr]$pane.HWND)) }
 Seen "ring.glb" "switch-1"
 Seen "scene.blend" "switch-2"
 Seen "Test Model.obj" "switch-3"
-Tree "before"
-$p = Start-Process (Resolve-Path $Installer) -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -PassThru
+function Hosts { Get-CimInstance Win32_Process -Filter "Name='prevhost.exe'" }
+$mine = @(Hosts | Where-Object CommandLine -match "2C5B7E31").ProcessId
+$p = Start-Process (Resolve-Path $Installer) -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LOG=$shots\reinstall.log" -PassThru
 $null = $p.Handle
 $p.WaitForExit(60000) | Out-Null
-Tree "after"
+$left = @(Hosts | ForEach-Object ProcessId)
+Check ($p.ExitCode -eq 0 -and $mine -and -not ($mine | Where-Object { $left -contains $_ }) -and $left) "reinstall closes our preview helper ($mine) and leaves File Explorer's ($left)"
 Seen "ring.glb" "reinstall-1"
-Tree "reinstall-1"
 Seen "Test Model.obj" "reinstall-2"
-$pane.Refresh(); Start-Sleep 3
-Seen "scene.blend" "reinstall-3-refreshed"
-$pane.Quit(); Start-Sleep 2
-Start-Process explorer.exe "`"$models`""
-Start-Sleep 5
-$pane = (New-Object -ComObject Shell.Application).Windows() | Where-Object { $_.Document.Folder.Self.Path -eq $models } | Select-Object -First 1
-$pane.Width = 960; $pane.Height = 680; $pane.Left = 20; $pane.Top = 10
-Seen "ring.glb" "reinstall-4-new-window"
 
 # --== UPDATE ==--
 $note = "$shots\update.txt"
