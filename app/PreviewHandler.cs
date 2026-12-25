@@ -96,17 +96,18 @@ namespace ModelViewer
         // -= Browser data goes where a low-trust preview may write =-
         static async void Run(ViewerControl v)
         {
+            SHGetKnownFolderPath(LocalLow, 0, IntPtr.Zero, out var low);
+            var dir = Path.Combine(low, "MerrickBro", "Model-Viewer");
+            var log = Path.Combine(dir, "preview.log");
             try
             {
-                SHGetKnownFolderPath(LocalLow, 0, IntPtr.Zero, out var low);
-                var dir = Path.Combine(low, "MerrickBro", "Model-Viewer");
-                var log = Path.Combine(dir, "preview.log");
                 Directory.CreateDirectory(dir);
                 v.Told += m => { if (m["type"] as string != "ready") Note(log, string.Join(" ", m)); };
                 await v.Start(Path.Combine(dir, "WebView"));
             }
             catch (Exception x)
             {
+                Note(log, "error " + x);
                 if (v.IsDisposed) return;
                 v.Controls.Clear();
                 v.Controls.Add(new Label { Dock = DockStyle.Fill, ForeColor = Color.FromArgb(255, 176, 192), TextAlign = ContentAlignment.MiddleCenter, Text = "PREVIEW FAILED\n" + x.Message });

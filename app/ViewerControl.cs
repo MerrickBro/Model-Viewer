@@ -18,11 +18,13 @@ namespace ModelViewer
         public static readonly string[] Models = { ".obj", ".blend", ".glb", ".gltf", ".stl", ".fbx", ".ply", ".dae", ".3mf" };
         static readonly HashSet<string> Sides = new HashSet<string>(Models.Concat(new[] { ".mtl", ".bin", ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tga", ".avif", ".tif", ".tiff", ".dds" }), StringComparer.OrdinalIgnoreCase);
         const int MaxFiles = 4000;
+        const string FileHost = "https://files.example/";
 
         public static readonly string AppDir = Path.GetDirectoryName(typeof(ViewerControl).Assembly.Location);
         readonly bool preview;
         readonly WebView2 web = new WebView2();
-        string pending;
+        string pending, folder;
+        HashSet<string> served = new HashSet<string>();
         int opens;
         bool ready;
 
@@ -57,6 +59,8 @@ namespace ModelViewer
             core.WebMessageReceived += OnMessage;
             core.NewWindowRequested += (s, e) => e.Handled = true;
             core.NavigationStarting += (s, e) => { if (!e.Uri.StartsWith("https://app.example/")) e.Cancel = true; };
+            core.AddWebResourceRequestedFilter(FileHost + "*", CoreWebView2WebResourceContext.All);
+            core.WebResourceRequested += Serve;
             core.SetVirtualHostNameToFolderMapping("app.example", Path.Combine(AppDir, "ui"), CoreWebView2HostResourceAccessKind.Allow);
             core.Navigate("https://app.example/index.html" + (preview ? "?preview" : ""));
         }
@@ -73,14 +77,30 @@ namespace ModelViewer
             pending = path;
             if (!ready) return;
             pending = null;
-            var dir = Path.GetDirectoryName(Path.GetFullPath(path));
-            var host = "m" + ++opens + ".example";
-            if (opens > 1) web.CoreWebView2.ClearVirtualHostNameToFolderMapping("m" + (opens - 1) + ".example");
-            web.CoreWebView2.SetVirtualHostNameToFolderMapping(host, dir, CoreWebView2HostResourceAccessKind.Allow);
-            var files = Nearby(dir);
+            folder = Path.GetDirectoryName(Path.GetFullPath(path));
+            var files = Nearby(folder);
             var name = Path.GetFileName(path);
             if (!files.Contains(name)) files.Insert(0, name);
-            web.CoreWebView2.PostWebMessageAsJson(Json().Serialize(new { type = "folder", @base = "https://" + host + "/", files, open = name }));
+            served = new HashSet<string>(files);
+            web.CoreWebView2.PostWebMessageAsJson(Json().Serialize(new { type = "folder", @base = FileHost + ++opens + "/", files, open = name }));
+        }
+
+        // -= Hand listed files to the page, nothing else =-
+        void Serve(object sender, CoreWebView2WebResourceRequestedEventArgs e)
+        {
+            var env = web.CoreWebView2.Environment;
+            var parts = new Uri(e.Request.Uri).AbsolutePath.Split(new[] { '/' }, 3);
+            var rel = parts.Length == 3 ? Uri.UnescapeDataString(parts[2]) : "";
+            const string allow = "Access-Control-Allow-Origin: https://app.example";
+            try
+            {
+                if (parts[1] != opens.ToString() || !served.Contains(rel)) throw new FileNotFoundException();
+                e.Response = env.CreateWebResourceResponse(new MemoryStream(File.ReadAllBytes(Path.Combine(folder, rel.Replace('/', '\\')))), 200, "OK", allow + "\r\nContent-Type: application/octet-stream");
+            }
+            catch (Exception x) when (x is IOException || x is UnauthorizedAccessException)
+            {
+                e.Response = env.CreateWebResourceResponse(null, 404, "Not Found", allow);
+            }
         }
 
         static JavaScriptSerializer Json() { return new JavaScriptSerializer { MaxJsonLength = int.MaxValue }; }
