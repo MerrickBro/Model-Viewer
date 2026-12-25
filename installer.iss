@@ -75,7 +75,7 @@ Filename: "ms-settings:defaultapps?registeredAppMachine=Model-Viewer"; Descripti
 
 [Code]
 const
-  Kinds = 'obj,blend,glb,gltf,stl,fbx,ply,dae,3mf';
+  Kinds = 'obj,mtl,blend,glb,gltf,stl,fbx,ply,dae,3mf';
   Prev = 'Software\MerrickBro\Model-Viewer\Previous';
   Mine = 'ModelViewer.File';
 

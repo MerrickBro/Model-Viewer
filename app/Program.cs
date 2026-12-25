@@ -150,7 +150,7 @@ namespace ModelViewer
 
         void Pick()
         {
-            var list = string.Join(";", ViewerControl.Models.Select(x => "*" + x));
+            var list = string.Join(";", ViewerControl.Models.Concat(new[] { ".mtl" }).Select(x => "*" + x));
             using (var d = new OpenFileDialog { Filter = "3D models|" + list + "|All files|*.*" })
                 if (d.ShowDialog(this) == DialogResult.OK) Open(d.FileName);
         }

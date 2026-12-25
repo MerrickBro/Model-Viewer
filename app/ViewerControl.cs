@@ -40,6 +40,13 @@ namespace ModelViewer
             Controls.Add(web);
         }
 
+        // -= Models, plus an MTL standing in for its OBJ =-
+        public static bool Opens(string path)
+        {
+            var x = Path.GetExtension(path).ToLowerInvariant();
+            return x == ".mtl" || Models.Contains(x);
+        }
+
         // -= Start the browser part =-
         public async Task Start(string dataDir)
         {
@@ -142,7 +149,7 @@ namespace ModelViewer
             if (type == "drop")
             {
                 var file = e.AdditionalObjects.OfType<CoreWebView2File>().Select(f => f.Path)
-                    .FirstOrDefault(p => Directory.Exists(p) || Models.Contains(Path.GetExtension(p).ToLowerInvariant()));
+                    .FirstOrDefault(p => Directory.Exists(p) || Opens(p));
                 if (file != null) Dropped?.Invoke(file);
             }
             Told?.Invoke(m);

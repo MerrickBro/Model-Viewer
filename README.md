@@ -2,7 +2,7 @@
 
 3D model viewer for Windows. Double-click a model to open it, or pick it in File Explorer with the preview pane on (Alt+P).
 
-Opens OBJ (with MTL), BLEND, GLB, GLTF, STL, FBX, PLY, DAE and 3MF. Textures are found in the model's folder and two folders below it.
+Opens OBJ (with MTL), BLEND, GLB, GLTF, STL, FBX, PLY, DAE and 3MF. Opening an MTL opens the OBJ that uses it. Textures are found in the model's folder and two folders below it.
 
 ## Install
 
