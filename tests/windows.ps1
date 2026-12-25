@@ -101,6 +101,37 @@ Start-Sleep 2
 $t = if (Test-Path $log) { Get-Content $log -Raw } else { "nothing" }
 Check ($t -match "type, shown") "File Explorer shows the preview: $t"
 
+# --== REINSTALL WHILE THE PREVIEW IS OPEN ==--
+function Pick($name) { $pane.Document.SelectItem($pane.Document.Folder.ParseName($name), 29) }
+function Helpers($when) {
+  Write-Host "HELPERS $when"
+  Get-CimInstance Win32_Process | Where-Object { $_.Name -eq "prevhost.exe" -or ($_.Name -eq "msedgewebview2.exe" -and $_.CommandLine -match "Model-Viewer" -and $_.CommandLine -notmatch "--type=") } | ForEach-Object { Write-Host "  $($_.Name) $($_.ProcessId) parent $($_.ParentProcessId) since $($_.CreationDate.ToString('HH:mm:ss'))" }
+}
+function Seen($name, $shot) {
+  Remove-Item $log -ErrorAction SilentlyContinue
+  $from = Get-Date
+  Pick $name
+  foreach ($i in 1..40) { if (Test-Path $log) { break }; Start-Sleep -Milliseconds 500 }
+  $took = [int]((Get-Date) - $from).TotalSeconds
+  Start-Sleep 2
+  [T]::Screen("$shots\$shot.png")
+  $t = if (Test-Path $log) { Get-Content $log -Raw } else { "nothing" }
+  Helpers $shot
+  return "$took s $t"
+}
+Helpers "before"
+$p = Start-Process (Resolve-Path $Installer) -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -PassThru
+$null = $p.Handle
+$p.WaitForExit(60000) | Out-Null
+Helpers "after"
+[T]::Screen("$shots\reinstall-0-after.png")
+$t = Seen "ring.glb" "reinstall-1-glb"
+Check ($t -match "type, shown") "preview after a reinstall: $t"
+$t = Seen "Test Model.obj" "reinstall-2-obj"
+Check ($t -match "type, shown") "second preview after a reinstall: $t"
+$t = Seen "scene.blend" "reinstall-3-blend"
+Check ($t -match "type, shown") "third preview after a reinstall: $t"
+
 # --== UPDATE ==--
 $note = "$shots\update.txt"
 $p = Start-Process $app -ArgumentList "--update-test", "`"$note`"" -Wait -PassThru
