@@ -117,7 +117,8 @@ Seen "ring.glb" "switch-1"
 Seen "scene.blend" "switch-2"
 Seen "Test Model.obj" "switch-3"
 function Hosts { Get-CimInstance Win32_Process -Filter "Name='prevhost.exe'" }
-$mine = @(Hosts | Where-Object CommandLine -match "2C5B7E31").ProcessId
+Hosts | ForEach-Object { Write-Host "HELPER $($_.ProcessId) $($_.CommandLine)" }
+$mine = @(Get-Process prevhost | Where-Object { $_.Modules.ModuleName -contains "WebView2Loader.dll" } | ForEach-Object Id)
 $p = Start-Process (Resolve-Path $Installer) -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LOG=$shots\reinstall.log" -PassThru
 $null = $p.Handle
 $p.WaitForExit(60000) | Out-Null

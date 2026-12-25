@@ -99,36 +99,13 @@ begin
   Result := 'file:///' + Result;
 end;
 
-// -= Close our preview helper only: File Explorer draws its pane with one of its own =-
-procedure StopPreview();
-var
-  Wmi, Found: Variant;
-  I, Turn, Code: Integer;
-begin
-  try
-    Wmi := CreateOleObject('WbemScripting.SWbemLocator');
-    Wmi := Wmi.ConnectServer('.', 'root\cimv2');
-    for Turn := 1 to 20 do
-    begin
-      Found := Wmi.ExecQuery('SELECT ProcessId FROM Win32_Process WHERE Name = "prevhost.exe" AND CommandLine LIKE "%{#HostId}%"');
-      if Found.Count = 0 then
-        break;
-      for I := 0 to Found.Count - 1 do
-        Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /PID ' + IntToStr(Found.ItemIndex(I).ProcessId), '', SW_HIDE, ewWaitUntilTerminated, Code);
-      Sleep(250);
-    end;
-  except
-    Log('Preview helper not checked: ' + GetExceptionMessage);
-  end;
-end;
-
-// -= Close the app and the preview helper so files can be replaced =-
+// -= Close the app and our preview helper, not the one File Explorer draws its pane with =-
 procedure StopOurs();
 var
   Code: Integer;
 begin
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM Model-Viewer.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
-  StopPreview();
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /FI "IMAGENAME eq prevhost.exe" /FI "MODULES eq WebView2Loader.dll"', '', SW_HIDE, ewWaitUntilTerminated, Code);
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
