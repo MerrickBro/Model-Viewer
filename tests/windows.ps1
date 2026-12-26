@@ -173,7 +173,10 @@ Check ((Installed) -eq [version]$env:VERSION) "installs over another version"
 # --== DROP AN EXPANSION ==--
 $p = Start-Process (Resolve-Path $Installer) -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/COMPONENTS=main,unity" -Wait -PassThru
 Check ((Added) -eq "unity") "removes expansions no longer picked: $(Added)"
-Check ([T]::Assoc(2, ".step", "open") -ne $app -and [T]::Assoc(16, ".step", $iid) -notmatch "8D0F9C57" -and [T]::Assoc(2, ".unitypackage", "open") -eq $app) ".step is let go, .unitypackage stays"
+$left = [T]::Assoc(2, ".step", "open"); $pane = [T]::Assoc(16, ".step", $iid); $kept = [T]::Assoc(2, ".unitypackage", "open")
+Check ($left -ne $app -and $pane -notmatch "8D0F9C57") ".step is let go: open '$left' preview '$pane'"
+Check ($kept -eq $app) ".unitypackage stays: open '$kept'"
+foreach ($k in "HKLM\Software\Classes\.step", "HKLM\Software\Classes\SystemFileAssociations\.step", "HKCU\Software\Classes\.step", "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.step", "HKLM\Software\Classes\.unitypackage") { cmd /c "reg query `"$k`" /s 2>nul" | Where-Object { $_ } | ForEach-Object { "KEY $_" } }
 $png = "$shots\without-cad.png"
 $p = Start-Process $app -ArgumentList "--shot", "`"$models\cube.step`"", "`"$png`"" -Wait -PassThru
 Check ((Get-Content "$png.txt" -Raw) -match "CAD expansion") "says which expansion is missing: $(Get-Content "$png.txt" -Raw)"
