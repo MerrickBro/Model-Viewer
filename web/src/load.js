@@ -15,7 +15,7 @@ import { loadBlend } from "./blendscene.js";
 import { parseMtl, makeMaterial } from "./mtl.js";
 import { ext, owner, ADDED, EXPANSIONS, MODELS } from "./files.js";
 
-export const Z_UP = new Set(["blend", "stl", "3mf", "3ds", "step", "stp"]);
+export const Z_UP = new Set(["blend", "stl", "3mf", "3ds", "step", "stp", "mdl"]);
 const text = b => new TextDecoder().decode(b);
 const plain = o => new THREE.MeshStandardMaterial({ color: 0xb4bcc4, roughness: 0.6, side: THREE.DoubleSide, ...o });
 

@@ -1,0 +1,8 @@
+patch
+{
+	include "materials/models/props/metal_base.vmt"
+	replace
+	{
+		$color2 "{ 160 200 255 }"
+	}
+}

@@ -43,6 +43,8 @@ Name: "pick"; Description: "Pick expansions"; Flags: iscustom
 Name: "main"; Description: "Model-Viewer"; Types: pick; Flags: fixed
 Name: "blockbench"; Description: "Blockbench expansion (BBMODEL)"
 Name: "cad"; Description: "CAD expansion (STEP, STP)"
+Name: "roblox"; Description: "Roblox expansion (RBXM, RBXMX)"
+Name: "source"; Description: "Source games expansion (MDL)"
 Name: "unity"; Description: "Unity package expansion (UNITYPACKAGE)"
 
 [InstallDelete]
@@ -53,6 +55,8 @@ Source: "pkg\*"; DestDir: "{app}"; Excludes: "\ui\ext"; Components: main; Flags:
 Source: "pkg\ui\ext\blockbench.js"; DestDir: "{app}\ui\ext"; Components: blockbench; Flags: ignoreversion
 Source: "pkg\ui\ext\cad.*"; DestDir: "{app}\ui\ext"; Components: cad; Flags: ignoreversion
 Source: "pkg\ui\ext\occt-import-js.wasm"; DestDir: "{app}\ui\ext"; Components: cad; Flags: ignoreversion
+Source: "pkg\ui\ext\roblox.js"; DestDir: "{app}\ui\ext"; Components: roblox; Flags: ignoreversion
+Source: "pkg\ui\ext\source.js"; DestDir: "{app}\ui\ext"; Components: source; Flags: ignoreversion
 Source: "pkg\ui\ext\unity.js"; DestDir: "{app}\ui\ext"; Components: unity; Flags: ignoreversion
 
 [Icons]
@@ -91,7 +95,7 @@ Filename: "ms-settings:defaultapps?registeredAppMachine=Model-Viewer"; Descripti
 
 [Code]
 const
-  Kinds = 'obj,mtl,blend,glb,gltf,stl,fbx,ply,dae,3mf,vrm,vox,3ds,usdz,bbmodel,step,stp,unitypackage';
+  Kinds = 'obj,mtl,blend,glb,gltf,stl,fbx,ply,dae,3mf,vrm,vox,3ds,usdz,bbmodel,step,stp,rbxm,rbxmx,mdl,unitypackage';
   Prev = 'Software\MerrickBro\Model-Viewer\Previous';
   Mine = 'ModelViewer.File';
 
@@ -166,6 +170,8 @@ begin
   Result := 'main';
   if Ext = '.bbmodel' then Result := 'blockbench';
   if (Ext = '.step') or (Ext = '.stp') then Result := 'cad';
+  if (Ext = '.rbxm') or (Ext = '.rbxmx') then Result := 'roblox';
+  if Ext = '.mdl' then Result := 'source';
   if Ext = '.unitypackage' then Result := 'unity';
 end;
 
@@ -203,6 +209,12 @@ begin
       Give('SystemFileAssociations\' + Ext + Shell, '{#Clsid}');
       Give(Ext, Mine);
       RegDeleteValue(HKLM, 'Software\Classes\' + Ext + '\OpenWithProgids', Mine);
+      RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\' + Ext + '\OpenWithProgids', Mine);
+      RegDeleteKeyIfEmpty(HKLM, 'Software\Classes\' + Ext + '\OpenWithProgids');
+      RegDeleteKeyIfEmpty(HKLM, 'Software\Classes\' + Ext + '\shellex');
+      RegDeleteKeyIfEmpty(HKLM, 'Software\Classes\SystemFileAssociations\' + Ext + '\shellex');
+      RegDeleteKeyIfEmpty(HKLM, 'Software\Classes\SystemFileAssociations\' + Ext);
+      RegDeleteKeyIfEmpty(HKLM, 'Software\Classes\' + Ext);
       RegDeleteValue(HKLM, 'Software\MerrickBro\Model-Viewer\Capabilities\FileAssociations', Ext);
     end;
   end;

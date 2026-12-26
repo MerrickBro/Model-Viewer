@@ -18,6 +18,8 @@ Tick them in the installer, or later under SETTINGS. Updates keep what you picke
 | --- | --- |
 | Blockbench | BBMODEL, with textures and animations |
 | CAD | STEP, STP |
+| Roblox | RBXM, RBXMX: parts and unions stored in the file. Meshes and images kept on Roblox show as outlined boxes. |
+| Source games | MDL, with its VVD and VTX files beside it and textures from the `materials` folder next to `models` |
 | Unity packages | UNITYPACKAGE: the models inside, with the textures their materials use |
 
 ## Updates

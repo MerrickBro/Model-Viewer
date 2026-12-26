@@ -6,6 +6,8 @@
 - `installer.iss`: file types and preview registration, with the old values put back on uninstall. The assembly version stays 1.0.0.0 because the registration names it.
 - The pane in File Explorer belongs to a second prevhost.exe of Explorer's own. Never kill prevhost.exe by name: the pane stays blank until that window closes. `StopOurs` finds ours by the browser loader it has loaded.
 - Expansions (`web/src/ext/<id>.js`, one bundle each, sharing the page's three.js through `window.viewerKit`) are installer components. The page learns which are there from `?ext=`. A new one needs `EXPANSIONS` in `files.js`, `Expansions` in `ViewerControl.cs`, a component, file line and `Owner` case in `installer.iss`, `$all` in `tests/windows.ps1` and a README row. Setup remembers the choice; SETTINGS changes it by running the installer with `/COMPONENTS`.
+- Windows keeps its own copy of a type's programs under HKCU `FileExts\<ext>\OpenWithProgids`; a type given back must be cleared there too.
+- Roblox files name most meshes and images by id on Roblox's servers. They show as outlined boxes; never ask for the account cookie. `source.js` gets VVD, VTX, VMT and VTF by path through `Files.side`, which `Extra` in `ViewerControl.cs` limits to the model's own files and its game's `materials` folder.
 - The file type list is in `files.js`, `ViewerControl.cs`, `installer.iss` and `tests/windows.ps1`.
 - .blend addresses repeat between data blocks: always look them up through the owner (`Blend.find`).
 - `tests/blend.mjs` compares the reader with numbers exported from Blender. `tests/windows.ps1` installs, opens, previews and uninstalls on the CI runner; check its `shots` in the artifact.
