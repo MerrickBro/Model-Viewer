@@ -15,15 +15,24 @@ namespace ModelViewer
     public class ViewerControl : UserControl
     {
         // --== VARIABLES ==--
-        public static readonly string[] Models = { ".obj", ".blend", ".glb", ".gltf", ".stl", ".fbx", ".ply", ".dae", ".3mf" };
+        public static readonly string AppDir = Path.GetDirectoryName(typeof(ViewerControl).Assembly.Location);
+        static readonly Dictionary<string, string[]> Expansions = new Dictionary<string, string[]>
+        {
+            { "blockbench", new[] { ".bbmodel" } },
+            { "cad", new[] { ".step", ".stp" } },
+            { "roblox", new[] { ".rbxm", ".rbxmx" } },
+            { "source", new[] { ".mdl" } },
+            { "unity", new[] { ".unitypackage" } },
+        };
+        static readonly string[] Added = Expansions.Keys.Where(id => File.Exists(Path.Combine(AppDir, "ui", "ext", id + ".js"))).ToArray();
+        public static readonly string[] Models = new[] { ".obj", ".blend", ".glb", ".gltf", ".stl", ".fbx", ".ply", ".dae", ".3mf", ".vrm", ".vox", ".3ds", ".usdz" }.Concat(Added.SelectMany(id => Expansions[id])).ToArray();
         static readonly HashSet<string> Sides = new HashSet<string>(Models.Concat(new[] { ".mtl", ".bin", ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tga", ".avif", ".tif", ".tiff", ".dds" }), StringComparer.OrdinalIgnoreCase);
         const int MaxFiles = 4000;
         const string FileHost = "https://files.example/";
 
-        public static readonly string AppDir = Path.GetDirectoryName(typeof(ViewerControl).Assembly.Location);
         readonly bool preview;
         readonly WebView2 web = new WebView2();
-        string pending, folder;
+        string pending, folder, current;
         HashSet<string> served = new HashSet<string>();
         int opens;
         bool ready;
@@ -70,7 +79,7 @@ namespace ModelViewer
             core.AddWebResourceRequestedFilter(FileHost + "*", CoreWebView2WebResourceContext.All);
             core.WebResourceRequested += Serve;
             core.SetVirtualHostNameToFolderMapping("app.example", Path.Combine(AppDir, "ui"), CoreWebView2HostResourceAccessKind.Allow);
-            core.Navigate("https://app.example/index.html" + (preview ? "?preview" : ""));
+            core.Navigate("https://app.example/index.html?ext=" + string.Join(",", Added) + (preview ? "&preview" : ""));
         }
 
         static string LoaderDir()
@@ -87,10 +96,21 @@ namespace ModelViewer
             pending = null;
             folder = Path.GetDirectoryName(Path.GetFullPath(path));
             var files = Nearby(folder);
-            var name = Path.GetFileName(path);
+            var name = current = Path.GetFileName(path);
             if (!files.Contains(name)) files.Insert(0, name);
             served = new HashSet<string>(files);
             web.CoreWebView2.PostWebMessageAsJson(Json().Serialize(new { type = "folder", @base = FileHost + ++opens + "/", files, open = name }));
+        }
+
+        // -= A Source model's own data files, and materials of its game folder =-
+        string Extra(string rel)
+        {
+            if (!current.EndsWith(".mdl", StringComparison.OrdinalIgnoreCase) || rel.Contains("..") || rel.IndexOfAny(new[] { ':', '\\' }) >= 0) return null;
+            var x = Path.GetExtension(rel).ToLowerInvariant();
+            if (!rel.Contains("/")) return (x == ".vvd" || x == ".vtx") && rel.StartsWith(Path.GetFileNameWithoutExtension(current) + ".", StringComparison.OrdinalIgnoreCase) ? Path.Combine(folder, rel) : null;
+            if (!rel.StartsWith("materials/", StringComparison.OrdinalIgnoreCase) || (x != ".vmt" && x != ".vtf")) return null;
+            var at = (folder + "\\").LastIndexOf("\\models\\", StringComparison.OrdinalIgnoreCase);
+            return Path.Combine(at > 0 ? folder.Substring(0, at + 1) : folder, rel.Replace('/', '\\'));
         }
 
         // -= Hand listed files to the page, nothing else =-
@@ -102,10 +122,11 @@ namespace ModelViewer
             const string allow = "Access-Control-Allow-Origin: https://app.example";
             try
             {
-                if (parts[1] != opens.ToString() || !served.Contains(rel)) throw new FileNotFoundException();
-                e.Response = env.CreateWebResourceResponse(new MemoryStream(File.ReadAllBytes(Path.Combine(folder, rel.Replace('/', '\\')))), 200, "OK", allow + "\r\nContent-Type: application/octet-stream");
+                var file = parts[1] != opens.ToString() ? null : served.Contains(rel) ? Path.Combine(folder, rel.Replace('/', '\\')) : Extra(rel);
+                if (file == null) throw new FileNotFoundException();
+                e.Response = env.CreateWebResourceResponse(new MemoryStream(File.ReadAllBytes(file)), 200, "OK", allow + "\r\nContent-Type: application/octet-stream");
             }
-            catch (Exception x) when (x is IOException || x is UnauthorizedAccessException)
+            catch (Exception x) when (x is IOException || x is UnauthorizedAccessException || x is ArgumentException || x is NotSupportedException)
             {
                 e.Response = env.CreateWebResourceResponse(null, 404, "Not Found", allow);
             }
@@ -163,6 +184,9 @@ namespace ModelViewer
         {
             using (var f = File.Create(png)) await web.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, f);
         }
+
+        // -= Names from the page, checked against the ones that exist =-
+        public static string Components(object list) { return string.Join(",", new[] { "main" }.Concat(((System.Collections.IEnumerable)list).Cast<string>().Where(Expansions.ContainsKey))); }
 
         // -= First model inside a folder =-
         public static string FirstModel(string dir)

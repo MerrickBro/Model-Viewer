@@ -2,8 +2,8 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { Files, MODELS, ext } from "./files.js";
-import { open as openModel, Z_UP } from "./load.js";
+import { Files, MODELS, EXPANSIONS, ADDED, ext } from "./files.js";
+import { open as openModel, unpack, Z_UP } from "./load.js";
 
 // --== VARIABLES ==--
 const $ = id => document.getElementById(id);
@@ -157,6 +157,9 @@ async function show(f, stay) {
       S.cur = f;
       listFiles();
     }
+    const inner = await unpack(f, files);
+    if (job !== S.job) return;
+    if (inner) { f = S.cur = inner; listFiles(); }
     const m = await openModel(f, files);
     if (job !== S.job) return;
     clear();
@@ -175,7 +178,8 @@ async function show(f, stay) {
     }
     const n = v => +v.toPrecision(3);
     $("name").textContent = f.name;
-    $("stats").textContent = `${num(tris)} TRIANGLES  ${num(S.parts.length)} ${S.parts.length === 1 ? "PART" : "PARTS"}  ${n(d.x)} x ${n(d.y)} x ${n(d.z)}`;
+    const mates = f.from ? files.models.filter(x => x.from === f.from) : [];
+    $("stats").textContent = `${mates.length > 1 ? `MODEL ${mates.indexOf(f) + 1} OF ${mates.length}  ` : ""}${num(tris)} TRIANGLES  ${num(S.parts.length)} ${S.parts.length === 1 ? "PART" : "PARTS"}  ${n(d.x)} x ${n(d.y)} x ${n(d.z)}`;
     document.title = f.name;
     if (!stay) frame(DIRS.fit);
     drawGrid(); listParts(); listGaps(); clips();
@@ -210,6 +214,7 @@ function listFiles() {
     const li = document.createElement("li"), s = document.createElement("span");
     s.textContent = f.name; li.title = f.path; li.append(s);
     li.classList.toggle("on", f === S.cur);
+    li.classList.toggle("in", !!f.from);
     li.onclick = () => show(f);
     return li;
   }));
@@ -333,6 +338,7 @@ function update({ state, now, version, mode }) {
   b.textContent = { found: `UPDATE TO ${version}`, waiting: `UPDATE TO ${version}`, checking: "CHECKING", loading: "DOWNLOADING", installing: "INSTALLING", latest: `${now} UP TO DATE`, failed: "UPDATE FAILED" }[state] || now;
   $("verline").textContent = `VERSION ${now}` + ({ found: `, ${version} IS OUT`, waiting: `, ${version} INSTALLS WHEN YOU CLOSE`, checking: ", CHECKING", loading: ", DOWNLOADING", installing: ", INSTALLING", latest: ", UP TO DATE", failed: ", UPDATE FAILED" }[state] || "");
   $("check").disabled = b.disabled;
+  $("apply").disabled = b.disabled || !changed();
   $("check").textContent = state === "found" || state === "waiting" ? "INSTALL NOW" : "CHECK NOW";
   P.updates = mode;
   marksOn();
@@ -355,6 +361,19 @@ const settings = () => { marksOn(); $("settings").showModal(); };
 $("gear").onclick = settings;
 $("shut").onclick = () => $("settings").close();
 $("settings").onclick = e => { if (e.target === $("settings")) $("settings").close(); };
+
+// -= Expansions: tick, then the installer adds or removes them =-
+const want = new Set(ADDED);
+const changed = () => [...want].sort().join() !== [...ADDED].sort().join();
+$("expansions").replaceChildren(...Object.entries(EXPANSIONS).map(([id, e]) => {
+  const l = document.createElement("label"), s = document.createElement("span"), c = document.createElement("input");
+  l.className = "row"; c.type = "checkbox"; c.checked = want.has(id);
+  s.textContent = `${e.name}  ${e.kinds.join(", ").toUpperCase()}`;
+  c.onchange = () => { want[c.checked ? "add" : "delete"](id); $("apply").disabled = !changed(); };
+  l.append(s, c);
+  return l;
+}));
+$("apply").onclick = () => { $("apply").disabled = true; tell({ type: "expansions", list: [...want] }); };
 $("types").onclick = () => tell({ type: "types" });
 document.querySelectorAll(".app").forEach(s => { s.hidden = !host; });
 

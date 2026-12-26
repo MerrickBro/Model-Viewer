@@ -63,9 +63,9 @@ namespace ModelViewer
         }
 
         // -= Installer closes this window and opens the same model again =-
-        public static void Install(string exe, string model)
+        public static void Install(string exe, string model, string components = null)
         {
-            Process.Start(new ProcessStartInfo(exe, "/SILENT /SUPPRESSMSGBOXES /NORESTART /UPDATED=1 /REOPEN=\"" + model + "\"") { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo(exe, "/SILENT /SUPPRESSMSGBOXES /NORESTART /UPDATED=1 /REOPEN=\"" + model + "\"" + (components == null ? "" : " /COMPONENTS=\"" + components + "\"")) { UseShellExecute = true });
         }
 
         // -= Installs after the last window closed, without opening it again =-

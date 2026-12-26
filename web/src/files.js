@@ -2,7 +2,18 @@
 import * as THREE from "three";
 import { TGALoader } from "three/addons/loaders/TGALoader.js";
 
-export const MODELS = ["obj", "blend", "glb", "gltf", "stl", "fbx", "ply", "dae", "3mf"];
+export const MODELS = ["obj", "blend", "glb", "gltf", "stl", "fbx", "ply", "dae", "3mf", "vrm", "vox", "3ds", "usdz"];
+export const EXPANSIONS = {
+  blockbench: { name: "BLOCKBENCH", kinds: ["bbmodel"] },
+  cad: { name: "CAD", kinds: ["step", "stp"] },
+  roblox: { name: "ROBLOX", kinds: ["rbxm", "rbxmx"] },
+  source: { name: "SOURCE GAMES", kinds: ["mdl"] },
+  unity: { name: "UNITY PACKAGES", kinds: ["unitypackage"] },
+};
+const chosen = new URLSearchParams(location.search).get("ext");
+export const ADDED = chosen === null ? Object.keys(EXPANSIONS) : chosen.split(",").filter(id => EXPANSIONS[id]);
+export const owner = kind => Object.keys(EXPANSIONS).find(id => EXPANSIONS[id].kinds.includes(kind));
+for (const id of ADDED) MODELS.push(...EXPANSIONS[id].kinds);
 const PICTURE = /\.(png|jpe?g|webp|bmp|gif|tga|avif)$/i, ANY_PICTURE = /\.(png|jpe?g|webp|bmp|gif|tga|avif|tiff?|dds|psd|exr|hdr|ktx2?)$/i;
 const BLANK = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==";
 
@@ -23,7 +34,14 @@ export class Files {
   }
   // -= Use a folder the Windows app serves =-
   setFolder(base, paths) {
+    this.base = base;
     this.list = paths.map(p => ({ path: p, name: p.split("/").pop(), url: base + p.split("/").map(encodeURIComponent).join("/") }));
+  }
+  // -= Files found inside a package, listed right after it =-
+  mount(pack, inner) {
+    this.list = this.list.filter(f => f.from !== pack || URL.revokeObjectURL(f.url));
+    this.list.splice(this.list.indexOf(pack) + 1, 0, ...inner.map(f => ({ ...f, from: pack })));
+    return this.list.filter(f => f.from === pack && MODELS.includes(ext(f.name)));
   }
   get models() { return this.list.filter(f => MODELS.includes(ext(f.name))); }
 
@@ -59,6 +77,15 @@ export class Files {
     const r = await fetch(f.url);
     if (!r.ok) throw new Error("the file could not be read");
     return r.arrayBuffer();
+  }
+
+  // -= A file a model asks for by path: from the list, else from the app =-
+  async side(ref) {
+    const f = this.find(ref);
+    if (f) return this.bytes(f);
+    if (!this.base) return null;
+    const r = await fetch(this.base + ref.split("/").map(encodeURIComponent).join("/"));
+    return r.ok ? r.arrayBuffer() : null;
   }
 
   // -= Fresh loading manager that maps names to files and notes what is missing =-
