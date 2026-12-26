@@ -17,6 +17,7 @@ namespace ModelViewer
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             if (args.Length == 2 && args[0] == "--update-test") return UpdateTest(args[1]);
+            if (args.Length > 2 && args[0] == "--debug") { ViewerControl.Debug = int.Parse(args[1]); args = args.Skip(2).ToArray(); }
             if (args.Length > 2 && args[0] == "--as") { Updater.Now = new Version(args[1]); args = args.Skip(2).ToArray(); }
             var shot = args.Length == 3 && args[0] == "--shot" ? args[2] : null;
             var path = shot != null ? args[1] : args.FirstOrDefault();
@@ -104,7 +105,8 @@ namespace ModelViewer
         async void OnTold(IDictionary<string, object> m)
         {
             var type = m["type"] as string;
-            if (type == "open") BeginInvoke((Action)Pick);
+            if (type == "open") BeginInvoke((Action)(() => Pick(Open)));
+            if (type == "compare") BeginInvoke((Action)(() => Pick(view.Compare)));
             if (type == "ready" && shot == null)
             {
                 Say("idle");
@@ -192,11 +194,11 @@ namespace ModelViewer
             busy = false;
         }
 
-        void Pick()
+        void Pick(Action<string> then)
         {
             var list = string.Join(";", ViewerControl.Models.Concat(new[] { ".mtl" }).Select(x => "*" + x));
             using (var d = new OpenFileDialog { Filter = "3D models|" + list + "|All files|*.*" })
-                if (d.ShowDialog(this) == DialogResult.OK) Open(d.FileName);
+                if (d.ShowDialog(this) == DialogResult.OK) then(d.FileName);
         }
     }
 }

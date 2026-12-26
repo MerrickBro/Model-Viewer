@@ -88,6 +88,25 @@ Start-Sleep 8
 Check ([bool]$w) "double click opens Test Model.obj"
 Get-Process Model-Viewer -ErrorAction SilentlyContinue | Stop-Process -Force
 
+# --== EVERY TOOL, WITH REAL CLICKS IN THE APP ==--
+foreach ($i in 1..40) { if (-not (Get-Process msedgewebview2 -ErrorAction SilentlyContinue)) { break }; Start-Sleep -Milliseconds 500 }
+Write-Host "BROWSERS LEFT $(@(Get-Process msedgewebview2 -ErrorAction SilentlyContinue).Count)"
+$one = Start-Process $app -ArgumentList "--debug", "9333", "`"$models\ring.glb`"" -WindowStyle Maximized -PassThru
+foreach ($i in 1..60) { try { $null = Invoke-RestMethod "http://127.0.0.1:9333/json/version" -TimeoutSec 2; break } catch { Start-Sleep -Milliseconds 500 } }
+[T]::Screen("$shots\tools-start.png")
+$env:CDP = "9333"; $env:SHOTS = $shots
+node "$PSScriptRoot\tools.mjs" | Out-Host
+Check ($LASTEXITCODE -eq 0) "every tool works in the app"
+[T]::Screen("$shots\tools-end.png")
+$one | Stop-Process -Force
+Start-Sleep 2
+foreach ($n in "ring.glb", "ring.stl") {
+  $png = "$shots\saved-$($n -replace '\W','-').png"
+  if (Test-Path "$env:USERPROFILE\Downloads\$n") { $p = Start-Process $app -ArgumentList "--shot", "`"$env:USERPROFILE\Downloads\$n`"", "`"$png`"" -Wait -PassThru }
+  $txt = Get-Content "$png.txt" -Raw -ErrorAction SilentlyContinue
+  Check ($txt -match "type=shown" -and $txt -match "triangles=1164") "opens the saved $n`: $txt"
+}
+
 # --== PREVIEW THROUGH THE WINDOWS PREVIEW HOST ==--
 foreach ($n in "Test Model.obj", "Test Model.mtl", "scene.blend", "ring.glb", "dog.bbmodel", "cube.step", "house.rbxm", "pack.unitypackage") {
   $t = try { [T]::Preview("8D0F9C57-3B0E-4E0B-9B53-6A1F7C2E4D90", "$models\$n", $log, "$shots\preview-$($n -replace '\W','-').png") } catch { "$_" }

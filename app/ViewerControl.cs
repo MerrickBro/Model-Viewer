@@ -32,11 +32,15 @@ namespace ModelViewer
 
         readonly bool preview;
         readonly WebView2 web = new WebView2();
-        string pending, folder, current;
-        HashSet<string> served = new HashSet<string>();
+        string pending, first;
+        readonly Dictionary<string, Shared> shared = new Dictionary<string, Shared>();
         int opens;
         bool ready;
         static bool loaderSet;
+        public static int Debug;
+
+        // -= A folder the page may read from while its model is open =-
+        class Shared { public string Folder, Current; public HashSet<string> Files; }
 
         public event Action<IDictionary<string, object>> Told;
         public event Action<string> Dropped;
@@ -62,7 +66,7 @@ namespace ModelViewer
         {
             if (!loaderSet) { CoreWebView2Environment.SetLoaderDllFolderPath(LoaderDir()); loaderSet = true; }
             Directory.CreateDirectory(dataDir);
-            var env = await CoreWebView2Environment.CreateAsync(null, dataDir);
+            var env = await CoreWebView2Environment.CreateAsync(null, dataDir, Debug > 0 ? new CoreWebView2EnvironmentOptions("--remote-debugging-port=" + Debug) : null);
             if (IsDisposed) return;
             await web.EnsureCoreWebView2Async(env);
             if (IsDisposed) return;
@@ -74,6 +78,7 @@ namespace ModelViewer
             set.IsStatusBarEnabled = false;
             set.IsZoomControlEnabled = false;
             core.WebMessageReceived += OnMessage;
+            if (!preview) core.PermissionRequested += (s, e) => { if (e.PermissionKind == CoreWebView2PermissionKind.MultipleAutomaticDownloads) e.State = CoreWebView2PermissionState.Allow; };
             core.NewWindowRequested += (s, e) => e.Handled = true;
             core.NavigationStarting += (s, e) => { if (!e.Uri.StartsWith("https://app.example/")) e.Cancel = true; };
             core.AddWebResourceRequestedFilter(FileHost + "*", CoreWebView2WebResourceContext.All);
@@ -94,17 +99,33 @@ namespace ModelViewer
             pending = path;
             if (!ready) return;
             pending = null;
-            folder = Path.GetDirectoryName(Path.GetFullPath(path));
+            shared.Clear();
+            Share(path, "folder");
+        }
+
+        // -= A second model beside the open one =-
+        public void Compare(string path)
+        {
+            foreach (var old in shared.Keys.Where(k => k != first).ToList()) shared.Remove(old);
+            Share(path, "compare");
+        }
+
+        void Share(string path, string type)
+        {
+            var folder = Path.GetDirectoryName(Path.GetFullPath(path));
             var files = Nearby(folder);
-            var name = current = Path.GetFileName(path);
+            var name = Path.GetFileName(path);
             if (!files.Contains(name)) files.Insert(0, name);
-            served = new HashSet<string>(files);
-            web.CoreWebView2.PostWebMessageAsJson(Json().Serialize(new { type = "folder", @base = FileHost + ++opens + "/", files, open = name }));
+            var id = (++opens).ToString();
+            if (type == "folder") first = id;
+            shared[id] = new Shared { Folder = folder, Current = name, Files = new HashSet<string>(files) };
+            web.CoreWebView2.PostWebMessageAsJson(Json().Serialize(new { type, @base = FileHost + id + "/", files, open = name }));
         }
 
         // -= A Source model's own data files, and materials of its game folder =-
-        string Extra(string rel)
+        static string Extra(Shared from, string rel)
         {
+            string current = from.Current, folder = from.Folder;
             if (!current.EndsWith(".mdl", StringComparison.OrdinalIgnoreCase) || rel.Contains("..") || rel.IndexOfAny(new[] { ':', '\\' }) >= 0) return null;
             var x = Path.GetExtension(rel).ToLowerInvariant();
             if (!rel.Contains("/")) return (x == ".vvd" || x == ".vtx") && rel.StartsWith(Path.GetFileNameWithoutExtension(current) + ".", StringComparison.OrdinalIgnoreCase) ? Path.Combine(folder, rel) : null;
@@ -122,7 +143,7 @@ namespace ModelViewer
             const string allow = "Access-Control-Allow-Origin: https://app.example";
             try
             {
-                var file = parts[1] != opens.ToString() ? null : served.Contains(rel) ? Path.Combine(folder, rel.Replace('/', '\\')) : Extra(rel);
+                var file = !shared.TryGetValue(parts[1], out var from) ? null : from.Files.Contains(rel) ? Path.Combine(from.Folder, rel.Replace('/', '\\')) : Extra(from, rel);
                 if (file == null) throw new FileNotFoundException();
                 e.Response = env.CreateWebResourceResponse(new MemoryStream(File.ReadAllBytes(file)), 200, "OK", allow + "\r\nContent-Type: application/octet-stream");
             }

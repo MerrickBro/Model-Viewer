@@ -28,6 +28,9 @@ export class Mover {
     addEventListener("keyup", e => { this.keys.delete(e.code); this.fast = e.shiftKey; });
   }
 
+  // -= Part of the window a point is in; the tools narrow it when two models share it =-
+  area() { return this.canvas.getBoundingClientRect(); }
+
   // -= The whole model: sets speeds and how far away is too far =-
   fit(box) {
     this.box.copy(box);
@@ -38,9 +41,10 @@ export class Mover {
 
   // -= Distance in front of the camera to the surface nearest a screen point =-
   depth(x, y) {
-    const { gl, cam, scene } = this, r = this.canvas.getBoundingClientRect(), half = WINDOW >> 1;
+    const { gl, cam, scene } = this, r = this.area(x), half = WINDOW >> 1;
     this.eye ??= new THREE.WebGLRenderTarget(WINDOW, WINDOW, { type: THREE.FloatType, magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter });
     this.ink ??= new THREE.MeshDepthMaterial({ side: THREE.DoubleSide, blending: THREE.NoBlending });
+    this.before?.(x);
     const back = scene.background, old = gl.getClearColor(new THREE.Color()), alpha = gl.getClearAlpha(), px = new Float32Array(WINDOW * WINDOW * 4);
     this.clip();
     cam.setViewOffset(r.width, r.height, x - r.left - half, y - r.top - half, WINDOW, WINDOW);
@@ -51,6 +55,7 @@ export class Mover {
     gl.setRenderTarget(null); gl.setClearColor(old, alpha);
     scene.background = back; scene.overrideMaterial = null; this.hidden.visible = true;
     cam.clearViewOffset();
+    this.after?.();
     let best = 0, near = Infinity;
     for (let i = 0; i < WINDOW * WINDOW; i++) {
       const v = px[i * 4], d = (i % WINDOW - half) ** 2 + (Math.floor(i / WINDOW) - half) ** 2;
@@ -63,7 +68,7 @@ export class Mover {
 
   // -= Point on the ray under the cursor, on a surface or level with the model's middle =-
   under(x, y) {
-    const r = this.canvas.getBoundingClientRect(), hit = this.depth(x, y), fwd = this.cam.getWorldDirection(new THREE.Vector3());
+    const r = this.area(x), hit = this.depth(x, y), fwd = this.cam.getWorldDirection(new THREE.Vector3());
     const ray = new THREE.Vector3((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2, 0.5).unproject(this.cam).sub(this.cam.position).normalize();
     const deep = hit ?? Math.max(this.target.clone().sub(this.cam.position).dot(fwd), this.size * 0.1);
     return { hit: hit !== null, deep, ray, point: this.cam.position.clone().addScaledVector(ray, deep / ray.dot(fwd)) };

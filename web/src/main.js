@@ -13,7 +13,7 @@ const files = new Files(), timer = new THREE.Timer();
 const saved = (() => { try { return JSON.parse(localStorage.viewer || "{}"); } catch { return {}; } })();
 const P = { look: "full", grid: saved.grid === false ? "off" : "on", side: "on", spin: "off", right: "look", speed: 1, ...saved.prefs };
 const S = { mode: preview ? "full" : P.look, grid: P.grid === "on", spin: !preview && P.spin === "on", light: saved.light || 1, up: saved.up || {}, cur: null, parts: [], pick: null, job: 0 };
-let model = null, mixer = null, action = null, dirty = true, size = 1;
+let model = null, mixer = null, action = null, dirty = true, size = 1, tools = null;
 
 // --== SCENE ==--
 const canvas = $("view");
@@ -71,6 +71,7 @@ function clear() {
     o.geometry?.dispose();
     for (const m of [].concat(o.userData.mat || o.material || [])) { for (const k in m) if (m[k]?.isTexture) m[k].dispose(); m.dispose?.(); }
   });
+  tools?.cleared();
   holder.clear(); marks.clear();
   model = mixer = action = null;
   S.parts = []; S.pick = null;
@@ -83,17 +84,18 @@ function bounds(list = S.parts) {
   for (const o of list) {
     if (list === S.parts && !shown(o)) continue;
     one.makeEmpty().expandByObject(o, !!o.isSkinnedMesh);
+    if (o.userData.away) one.translate(o.userData.away);
     if ([...one.min, ...one.max].every(Number.isFinite)) box.union(one);
   }
   return box;
 }
-const shown = o => { for (let p = o; p && p !== holder; p = p.parent) if (!p.visible) return false; return true; };
+const shown = o => { if (!o.layers.mask) return false; for (let p = o; p && p !== holder; p = p.parent) if (!p.visible) return false; return true; };
 
 // --== CAMERA ==--
 const DIRS = { fit: [0.75, 0.42, 1], front: [0, 0, 1], side: [1, 0, 0], top: [0, 1, 0.0001] };
 
 // -= Frame a box from a direction, or from where the camera is =-
-function frame(dir, box = bounds(), now) {
+function frame(dir, box = tools?.around() || bounds(), now) {
   if (box.isEmpty()) return;
   const mid = box.getCenter(new THREE.Vector3()), dim = box.getSize(new THREE.Vector3());
   size = dim.length() || 1;
@@ -128,7 +130,7 @@ function drawGrid() {
     g.position.set(Math.round(mid.x / step) * step, box.min.y - dim.y * 0.001, Math.round(mid.z / step) * step);
     marks.add(g);
   }
-  if (S.pick) { const b = new THREE.BoxHelper(S.pick, 0xb0ffe0); marks.add(b); }
+  if (S.pick) marks.add(new THREE.Box3Helper(bounds([S.pick]), 0xb0ffe0));
   dirty = true;
 }
 
@@ -141,13 +143,15 @@ function upright() {
 }
 
 // -= Swap materials for the chosen look =-
-function look() {
-  for (const o of S.parts) {
+function look(list = S.parts) {
+  for (const o of list) {
     if (!o.isMesh) continue;
     o.userData.mat ??= o.material;
-    const base = o.userData.mat, over = S.mode === "clay" ? clay : S.mode === "wire" ? wire : null;
-    o.material = !over ? base : Array.isArray(base) ? base.map(() => over) : over;
+    const base = o.userData.mat, over = S.mode === "clay" ? clay : S.mode === "wire" ? wire : null, swap = over ? () => over : tools?.swap(S.mode);
+    o.material = !swap ? base : Array.isArray(base) ? base.map(swap) : swap(base);
   }
+  if (list !== S.parts) return;
+  tools?.looked();
   document.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("on", b.dataset.mode === S.mode));
   dirty = true;
 }
@@ -194,8 +198,9 @@ async function show(f, stay) {
     mover?.fit(box);
     if (!stay) frame(DIRS.fit, box, true);
     drawGrid(); listParts(); listGaps(); clips();
+    tools?.loaded(stay);
     say("");
-    gl.render(scene, cam);
+    draw();
     tell({ type: "shown", name: f.name, triangles: tris, parts: S.parts.length, missing: files.missing.size });
   } catch (e) {
     if (job !== S.job) return;
@@ -270,6 +275,7 @@ function choose(o) {
   S.pick = o;
   o?.userData.row?.classList.add("on");
   o?.userData.row?.scrollIntoView({ block: "nearest" });
+  tools?.chose(o);
   drawGrid();
 }
 
@@ -407,17 +413,18 @@ const flip = () => {
 };
 const save = () => {
   if (!model) return;
-  marks.visible = false; gl.render(scene, cam); marks.visible = true; dirty = true;
-  canvas.toBlob(b => {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(b);
-    a.download = S.cur.name.replace(/\.\w+$/, "") + ".png";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  });
+  marks.visible = false; draw(); marks.visible = true; dirty = true;
+  canvas.toBlob(b => download(b, ".png"));
+};
+const download = (b, end) => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(b);
+  a.download = S.cur.name.replace(/\.\w+$/, "") + end;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 };
 $("grid").onclick = grid; $("spin").onclick = spin; $("panels").onclick = panels; $("axis").onclick = flip; $("save").onclick = save;
-$("showall").onclick = () => S.parts.forEach(o => { for (let p = o; p && p !== holder; p = p.parent) p.visible = true; setPart(o, true); });
+$("showall").onclick = () => { tools?.solo(null); S.parts.forEach(o => { for (let p = o; p && p !== holder; p = p.parent) p.visible = true; setPart(o, true); }); };
 const light = () => { S.light = +$("light").value; scene.environmentIntensity = S.light * 0.75; sun.intensity = S.light * 1.3; dirty = true; };
 $("light").value = S.light;
 $("light").oninput = light;
@@ -430,9 +437,9 @@ const KEYS = {
   ",": settings, arrowleft: () => step(-1), arrowright: () => step(1), pageup: () => step(-1), pagedown: () => step(1),
 };
 addEventListener("keydown", e => {
-  if (preview || $("settings").open || $("help").open || e.ctrlKey || e.altKey || e.metaKey || e.target.tagName === "SELECT") return;
+  if (preview || tools?.busy || $("settings").open || $("help").open || e.ctrlKey || e.altKey || e.metaKey || e.target.tagName === "SELECT") return;
   if (model && mover.key(e)) return e.preventDefault();
-  if (e.target.tagName === "INPUT") return;
+  if (e.target.tagName === "INPUT" && (e.key.length > 1 && e.key !== "Escape" || e.key === " ")) return;
   const k = KEYS[e.key.toLowerCase()];
   if (!k || (e.key === " " && e.target.tagName === "BUTTON")) return;
   e.preventDefault();
@@ -442,32 +449,32 @@ addEventListener("keydown", e => {
 // -= Click a part to select it =-
 let down = null;
 canvas.addEventListener("pointerdown", e => { down = [e.clientX, e.clientY]; document.activeElement?.blur(); });
-function partAt(e) {
-  const ray = new THREE.Raycaster();
-  ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), cam);
-  return ray.intersectObjects(S.parts.filter(o => o.isMesh && shown(o)), false)[0]?.object || null;
-}
+const partAt = e => tools?.partAt(e) || null;
 canvas.addEventListener("pointerup", e => {
   if (preview || !model || !down || e.button || e.shiftKey || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
+  if (tools?.click(e)) return;
   const o = partAt(e);
   choose(o === S.pick ? null : o);
 });
 
-if (!preview) canvas.addEventListener("dblclick", e => { if (!model || e.button) return; choose(partAt(e)); mover.visit(e.clientX, e.clientY); });
+if (!preview) canvas.addEventListener("dblclick", e => { if (!model || e.button || tools?.measuring) return; choose(partAt(e)); mover.visit(e.clientX, e.clientY); });
 
 // --== DRAW LOOP ==--
 function resize() {
   const w = innerWidth, h = innerHeight;
   if (!w || !h) return;
   gl.setSize(w, h, false);
-  cam.aspect = w / h;
+  cam.aspect = w / h / (tools?.split ? 2 : 1);
   cam.updateProjectionMatrix();
   dirty = true;
 }
 addEventListener("resize", () => { resize(); if (preview && model) frame(null); });
 
+const draw = () => tools ? tools.draw() : gl.render(scene, cam);
 function tick(t) {
+  requestAnimationFrame(tick);
   timer.update(t);
+  if (tools?.busy) return;
   const dt = Math.min(timer.getDelta(), 0.1);
   if (mixer && action && !action.paused) { mixer.update(dt); dirty = true; }
   orbit.autoRotate = S.spin;
@@ -481,9 +488,8 @@ function tick(t) {
       cam.far = far + size * 12;
       cam.updateProjectionMatrix();
     }
-    gl.render(scene, cam);
+    draw();
   }
-  requestAnimationFrame(tick);
 }
 
 // --== START ==--
@@ -495,4 +501,10 @@ document.body.classList.toggle("bare", !preview && P.side === "off");
 light(); resize(); look();
 requestAnimationFrame(tick);
 window.viewer = { state: () => `lost=${gl.getContext().isContextLost()} losses=${losses} canvas=${canvas.width}x${canvas.height} drawn=${gl.info.render.frame}`, S, files, take, show, frame, DIRS, mover, get model() { return model; } };
+if (!preview) {
+  Object.assign(window.viewer, { $, P, KEYS, host, gl, scene, cam, canvas, holder, marks, bounds, shown, look, drawGrid, choose, note, say, tell, save, download, resize, openModel, unpack, Files, Z_UP, redraw: () => { dirty = true; }, step: dt => { if (mixer && action && !action.paused) mixer.update(dt); }, use(t) { tools = window.viewer.tools = t; } });
+  const s = document.createElement("script");
+  s.src = "tools.js";
+  document.head.append(s);
+}
 tell({ type: "ready" });

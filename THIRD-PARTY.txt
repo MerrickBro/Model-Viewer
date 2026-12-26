@@ -6,6 +6,15 @@ https://github.com/mrdoob/three.js
 fzstd, MIT License, Copyright (c) 2020 Arjun Barrett
 https://github.com/101arrowz/fzstd
 
+gifenc, MIT License, Copyright (c) 2017 Matt DesLauriers
+https://github.com/mattdesl/gifenc
+
+mp4-muxer, MIT License, Copyright (c) 2023 Vanilagy
+https://github.com/Vanilagy/mp4-muxer
+
+fflate, MIT License, Copyright (c) 2023 Arjun Barrett
+https://github.com/101arrowz/fflate
+
 Microsoft WebView2 SDK, BSD 3-Clause License, Copyright (C) Microsoft Corporation
 https://www.nuget.org/packages/Microsoft.Web.WebView2
 

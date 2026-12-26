@@ -1,0 +1,29 @@
+#opts { flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; padding-bottom: 7px; border-bottom: 1px solid var(--line); }
+#opts .set > b { font-weight: normal; color: var(--ok); }
+#opts select { max-width: 260px; }
+#far { color: var(--bright); white-space: pre; }
+#right h2 .set { gap: 4px; }
+
+#cube { --half: 34px; position: fixed; top: 66px; right: 268px; width: 68px; height: 68px; touch-action: none; cursor: pointer; }
+#cube > div, #cube > div > div { position: absolute; inset: 0; transform-style: preserve-3d; }
+#cube > div > div { display: grid; grid-template: 16px 1fr 16px / 16px 1fr 16px; background: rgba(8, 14, 22, .82); outline: 1px solid var(--dim); backface-visibility: hidden; }
+#cube i:hover { background: rgba(176, 255, 224, .45); }
+#cube span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; color: var(--text); pointer-events: none; }
+body.bare #cube { right: 26px; }
+body.empty #cube { display: none; }
+
+#ruler { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#ruler line { stroke: var(--ok); stroke-width: 2; }
+#ruler circle { fill: #080e16; stroke: var(--ok); stroke-width: 2; }
+#length { position: fixed; left: 0; top: 0; padding: 1px 8px; background: #080e16; border: 1px solid var(--ok); color: var(--ok); font-size: 18px; pointer-events: none; }
+body.measure #view { cursor: crosshair; }
+
+.half { position: fixed; top: 56px; width: 50%; padding: 0 60px; text-align: center; color: var(--bright); pointer-events: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.half small { display: block; font-size: 15px; color: var(--muted); }
+#fold { position: fixed; left: 50%; top: 44px; bottom: 0; border-left: 1px solid var(--frame); pointer-events: none; }
+body.pair #stats { visibility: hidden; }
+
+#work { position: fixed; left: 50%; top: 56px; transform: translateX(-50%); padding: 4px 10px; background: var(--panel); border: 1px solid var(--frame); color: var(--ok); white-space: pre; }
+body.busy { cursor: progress; }
+body.busy > :not(#work) { pointer-events: none; }
+@media (max-width: 760px) { #cube { right: 208px; } }
