@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { Mover } from "./move.js";
 import { Files, MODELS, EXPANSIONS, ADDED, ext } from "./files.js";
 import { open as openModel, unpack, Z_UP } from "./load.js";
 
@@ -10,7 +11,7 @@ const $ = id => document.getElementById(id);
 const host = window.chrome?.webview, preview = new URLSearchParams(location.search).has("preview");
 const files = new Files(), timer = new THREE.Timer();
 const saved = (() => { try { return JSON.parse(localStorage.viewer || "{}"); } catch { return {}; } })();
-const P = { look: "full", grid: saved.grid === false ? "off" : "on", side: "on", spin: "off", ...saved.prefs };
+const P = { look: "full", grid: saved.grid === false ? "off" : "on", side: "on", spin: "off", right: "look", speed: 1, ...saved.prefs };
 const S = { mode: preview ? "full" : P.look, grid: P.grid === "on", spin: !preview && P.spin === "on", light: saved.light || 1, up: saved.up || {}, cur: null, parts: [], pick: null, job: 0 };
 let model = null, mixer = null, action = null, dirty = true, size = 1;
 
@@ -19,11 +20,7 @@ const canvas = $("view");
 const gl = new THREE.WebGLRenderer({ canvas, antialias: true });
 gl.setPixelRatio(Math.min(devicePixelRatio, 2));
 gl.toneMapping = THREE.NeutralToneMapping;
-const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, 0.01, 1000), orbit = new OrbitControls(cam, canvas);
-orbit.enableDamping = true;
-orbit.dampingFactor = 0.12;
-orbit.zoomToCursor = true;
-orbit.addEventListener("change", () => { dirty = true; });
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, 0.01, 1000);
 const surround = () => { scene.environment = new THREE.PMREMGenerator(gl).fromScene(new RoomEnvironment(), 0.03).texture; dirty = true; };
 surround();
 let losses = 0;
@@ -35,6 +32,16 @@ cam.add(sun, sun.target);
 sun.target.position.set(0, 0, -1);
 const holder = new THREE.Group(), marks = new THREE.Group();
 scene.add(cam, holder, marks);
+
+// -= The preview turns with the plain controls, the window has its own =-
+const mover = preview ? null : new Mover(cam, canvas, scene, marks, gl, P, speed => { dirty = true; if (speed) { note(`SPEED ${speed.toFixed(speed < 1 ? 2 : 1)}`); keep(); } });
+const orbit = mover || new OrbitControls(cam, canvas);
+if (preview) {
+  orbit.enableDamping = true;
+  orbit.dampingFactor = 0.12;
+  orbit.zoomToCursor = true;
+  orbit.addEventListener("change", () => { dirty = true; });
+}
 
 // -= Background: lighter behind the model so dark parts stay readable =-
 {
@@ -52,6 +59,8 @@ const wire = new THREE.MeshBasicMaterial({ color: 0xb0e0ff, wireframe: true });
 
 // --== HELPERS ==--
 const say = (t, bad) => { $("msg").textContent = t; $("msg").classList.toggle("bad", !!bad); };
+let noteEnd = 0;
+const note = t => { $("note").textContent = t; $("note").classList.add("on"); clearTimeout(noteEnd); noteEnd = setTimeout(() => $("note").classList.remove("on"), 900); };
 const tell = m => host?.postMessage(m);
 const keep = () => { try { localStorage.viewer = JSON.stringify({ prefs: P, light: S.light, up: S.up }); } catch {} };
 const num = n => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n.toLocaleString("en-US");
@@ -84,12 +93,12 @@ const shown = o => { for (let p = o; p && p !== holder; p = p.parent) if (!p.vis
 const DIRS = { fit: [0.75, 0.42, 1], front: [0, 0, 1], side: [1, 0, 0], top: [0, 1, 0.0001] };
 
 // -= Frame a box from a direction, or from where the camera is =-
-function frame(dir, box = bounds()) {
+function frame(dir, box = bounds(), now) {
   if (box.isEmpty()) return;
   const mid = box.getCenter(new THREE.Vector3()), dim = box.getSize(new THREE.Vector3());
   size = dim.length() || 1;
   const turn = model?.back ? -1 : 1;
-  const d = dir ? new THREE.Vector3(dir[0] * turn, dir[1], dir[2] * turn).normalize() : cam.position.clone().sub(orbit.target).normalize();
+  const d = dir ? new THREE.Vector3(dir[0] * turn, dir[1], dir[2] * turn).normalize() : mover ? cam.getWorldDirection(new THREE.Vector3()).negate() : cam.position.clone().sub(orbit.target).normalize();
   const fwd = d.clone().negate(), right = new THREE.Vector3().crossVectors(fwd, cam.up).normalize(), up = new THREE.Vector3().crossVectors(right, fwd);
   const pad = preview ? 1.08 : 1.25, ty = Math.tan(cam.fov * Math.PI / 360), side = preview || innerWidth < 760 || document.body.classList.contains("bare") ? 0 : 500, tx = ty * cam.aspect * (1 - side / innerWidth), p = new THREE.Vector3();
   let dist = size * 0.05;
@@ -97,6 +106,7 @@ function frame(dir, box = bounds()) {
     p.set(i & 1 ? dim.x / 2 : -dim.x / 2, i & 2 ? dim.y / 2 : -dim.y / 2, i & 4 ? dim.z / 2 : -dim.z / 2);
     dist = Math.max(dist, -p.dot(fwd) + Math.max(Math.abs(p.dot(right)) / tx, Math.abs(p.dot(up)) / ty) * pad);
   }
+  if (mover) return mover.place(mid.addScaledVector(d, dist), d, now);
   orbit.target.copy(mid);
   cam.position.copy(mid).addScaledVector(d, dist);
   orbit.minDistance = size * 0.002;
@@ -181,7 +191,8 @@ async function show(f, stay) {
     const mates = f.from ? files.models.filter(x => x.from === f.from) : [];
     $("stats").textContent = `${mates.length > 1 ? `MODEL ${mates.indexOf(f) + 1} OF ${mates.length}  ` : ""}${num(tris)} TRIANGLES  ${num(S.parts.length)} ${S.parts.length === 1 ? "PART" : "PARTS"}  ${n(d.x)} x ${n(d.y)} x ${n(d.z)}`;
     document.title = f.name;
-    if (!stay) frame(DIRS.fit);
+    mover?.fit(box);
+    if (!stay) frame(DIRS.fit, box, true);
     drawGrid(); listParts(); listGaps(); clips();
     say("");
     gl.render(scene, cam);
@@ -349,6 +360,7 @@ $("ver").onclick = $("check").onclick = () => tell({ type: "update" });
 const marksOn = () => document.querySelectorAll("[data-pref] button").forEach(b => { const on = P[b.parentNode.dataset.pref] === b.dataset.v; b.classList.toggle("on", on); b.ariaPressed = on; });
 const USE = {
   updates: v => tell({ type: "updates", mode: v }),
+  right: () => {},
   look: v => { S.mode = v; look(); },
   grid: v => { if (S.grid !== (v === "on")) grid(); },
   side: v => document.body.classList.toggle("bare", v === "off"),
@@ -358,6 +370,10 @@ document.querySelectorAll("[data-pref] button").forEach(b => {
   b.onclick = () => { const k = b.parentNode.dataset.pref; P[k] = b.dataset.v; USE[k](P[k]); marksOn(); keep(); };
 });
 const settings = () => { marksOn(); $("settings").showModal(); };
+const help = () => $("help").showModal();
+$("keys").onclick = help;
+$("done").onclick = () => $("help").close();
+$("help").onclick = e => { if (e.target === $("help")) $("help").close(); };
 $("gear").onclick = settings;
 $("shut").onclick = () => $("settings").close();
 $("settings").onclick = e => { if (e.target === $("settings")) $("settings").close(); };
@@ -387,7 +403,7 @@ const panels = () => document.body.classList.toggle("bare");
 const flip = () => {
   if (!model) return;
   S.up[model.kind] = !(S.up[model.kind] ?? Z_UP.has(model.kind));
-  keep(); upright(); drawGrid(); frame(DIRS.fit);
+  keep(); upright(); mover?.fit(bounds()); drawGrid(); frame(DIRS.fit, bounds(), true);
 };
 const save = () => {
   if (!model) return;
@@ -409,12 +425,14 @@ $("light").onchange = keep;
 
 const KEYS = {
   1: () => { S.mode = "full"; look(); }, 2: () => { S.mode = "clay"; look(); }, 3: () => { S.mode = "wire"; look(); },
-  f: () => frame(DIRS.fit), g: grid, r: spin, u: flip, s: save, tab: panels, " ": play,
+  f: () => S.pick ? frame(null, bounds([S.pick])) : frame(DIRS.fit), g: grid, r: spin, u: flip, p: save, "?": help, tab: panels, " ": play,
   h: () => { if (S.pick) { setPart(S.pick, !S.pick.visible); } }, escape: () => choose(null),
   ",": settings, arrowleft: () => step(-1), arrowright: () => step(1), pageup: () => step(-1), pagedown: () => step(1),
 };
 addEventListener("keydown", e => {
-  if (preview || $("settings").open || e.ctrlKey || e.altKey || e.metaKey || /INPUT|SELECT/.test(e.target.tagName)) return;
+  if (preview || $("settings").open || $("help").open || e.ctrlKey || e.altKey || e.metaKey || e.target.tagName === "SELECT") return;
+  if (model && mover.key(e)) return e.preventDefault();
+  if (e.target.tagName === "INPUT") return;
   const k = KEYS[e.key.toLowerCase()];
   if (!k || (e.key === " " && e.target.tagName === "BUTTON")) return;
   e.preventDefault();
@@ -423,14 +441,19 @@ addEventListener("keydown", e => {
 
 // -= Click a part to select it =-
 let down = null;
-canvas.addEventListener("pointerdown", e => { down = [e.clientX, e.clientY]; });
-canvas.addEventListener("pointerup", e => {
-  if (preview || !model || !down || e.button || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
+canvas.addEventListener("pointerdown", e => { down = [e.clientX, e.clientY]; document.activeElement?.blur(); });
+function partAt(e) {
   const ray = new THREE.Raycaster();
   ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), cam);
-  const hit = ray.intersectObjects(S.parts.filter(o => o.isMesh && shown(o)), false)[0];
-  choose(hit && hit.object !== S.pick ? hit.object : null);
+  return ray.intersectObjects(S.parts.filter(o => o.isMesh && shown(o)), false)[0]?.object || null;
+}
+canvas.addEventListener("pointerup", e => {
+  if (preview || !model || !down || e.button || e.shiftKey || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
+  const o = partAt(e);
+  choose(o === S.pick ? null : o);
 });
+
+if (!preview) canvas.addEventListener("dblclick", e => { if (!model || e.button) return; choose(partAt(e)); mover.visit(e.clientX, e.clientY); });
 
 // --== DRAW LOOP ==--
 function resize() {
@@ -451,10 +474,13 @@ function tick(t) {
   orbit.update(dt);
   if (dirty) {
     dirty = false;
-    const far = cam.position.distanceTo(orbit.target);
-    cam.near = Math.max(far * 0.002, size * 1e-5);
-    cam.far = far + size * 12;
-    cam.updateProjectionMatrix();
+    if (mover) mover.clip();
+    else {
+      const far = cam.position.distanceTo(orbit.target);
+      cam.near = Math.max(far * 0.002, size * 1e-5);
+      cam.far = far + size * 12;
+      cam.updateProjectionMatrix();
+    }
     gl.render(scene, cam);
   }
   requestAnimationFrame(tick);
@@ -468,5 +494,5 @@ flag("grid", S.grid); flag("spin", S.spin);
 document.body.classList.toggle("bare", !preview && P.side === "off");
 light(); resize(); look();
 requestAnimationFrame(tick);
-window.viewer = { state: () => `lost=${gl.getContext().isContextLost()} losses=${losses} canvas=${canvas.width}x${canvas.height} drawn=${gl.info.render.frame}`, S, files, take, show, frame, DIRS, get model() { return model; } };
+window.viewer = { state: () => `lost=${gl.getContext().isContextLost()} losses=${losses} canvas=${canvas.width}x${canvas.height} drawn=${gl.info.render.frame}`, S, files, take, show, frame, DIRS, mover, get model() { return model; } };
 tell({ type: "ready" });
