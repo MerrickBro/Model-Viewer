@@ -19,6 +19,7 @@ let browser, page;
 if (port) {
   browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
   page = browser.contexts()[0].pages()[0];
+  await (await browser.newBrowserCDPSession()).send("Browser.setDownloadBehavior", { behavior: "default" });
 } else {
   browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
   page = await browser.newPage({ viewport: { width: 1400, height: 860 } });
@@ -98,11 +99,12 @@ for (const kind of Object.keys(HEAD)) {
   const coming = port ? null : page.waitForEvent("download", { timeout: 200000 });
   await page.click(`[data-save=${kind}]`);
   if (coming) await (await coming).saveAs(file);
-  for (let i = 0; i < 400 && !fs.existsSync(file); i++) await wait(500);
+  await wait(500);
+  await page.waitForFunction(() => !viewer.tools.busy, null, { timeout: 180000 });
+  for (let i = 0; i < 20 && !fs.existsSync(file); i++) await wait(500);
   await wait(500);
   const b = fs.existsSync(file) ? fs.readFileSync(file) : Buffer.alloc(0);
   check(b.length > 1000 && HEAD[kind].every((x, i) => b[i] === x), `saves ${kind}: ${b.length} bytes${kind === "mp4" ? b.includes("avc1") ? ", H.264" : ", VP9" : ""}`);
-  await page.waitForFunction(() => !viewer.tools.busy);
 }
 await page.click("#save");
 
@@ -114,8 +116,7 @@ check(await pair("dog.bbmodel"), "puts a second model beside the first");
 await wait(500); await shot("compare");
 if (port) {
   await page.click("#pair-file");
-  await wait(2500);
-  await new Promise(r => execFile("powershell", ["-NoProfile", "-Command", `$s = New-Object -ComObject WScript.Shell; $s.AppActivate('Open') | Out-Null; Start-Sleep -Milliseconds 500; $s.SendKeys('${cross.replace(/[+^%~(){}[\]]/g, "{$&}")}{ENTER}')`], r));
+  await new Promise(r => execFile("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path.join(here, "pick.ps1"), cross], (e, out, err) => { console.log("PICK", out.trim(), err.trim()); r(); }));
   check(await pair("crate.mdl"), "compares with a file from another folder");
   await wait(500); await shot("compare-file");
 }

@@ -78,6 +78,7 @@ namespace ModelViewer
             set.IsStatusBarEnabled = false;
             set.IsZoomControlEnabled = false;
             core.WebMessageReceived += OnMessage;
+            if (!preview) core.PermissionRequested += (s, e) => { if (e.PermissionKind == CoreWebView2PermissionKind.MultipleAutomaticDownloads) e.State = CoreWebView2PermissionState.Allow; };
             core.NewWindowRequested += (s, e) => e.Handled = true;
             core.NavigationStarting += (s, e) => { if (!e.Uri.StartsWith("https://app.example/")) e.Cancel = true; };
             core.AddWebResourceRequestedFilter(FileHost + "*", CoreWebView2WebResourceContext.All);
