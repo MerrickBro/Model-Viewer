@@ -16,6 +16,7 @@
   <button id="ver" hidden></button>
   <button id="open">OPEN</button>
   <button id="panels" title="Tab">PANELS</button>
+  <button id="keys" title="?">CONTROLS</button>
   <button id="gear" title=",">SETTINGS</button>
 </header>
 
@@ -39,7 +40,7 @@
   </div>
   <div class="set" id="anim" hidden><button id="play" title="Space">PLAY</button><select id="clip" aria-label="Animation"></select></div>
   <label class="set">LIGHT <input id="light" type="range" min="0.2" max="3" step="0.05" value="1"></label>
-  <div class="set"><button id="save" title="S">SAVE PNG</button></div>
+  <div class="set"><button id="save" title="P">SAVE PNG</button></div>
 </nav>
 
 <dialog id="settings" aria-label="Settings">
@@ -59,6 +60,10 @@
     <div class="row"><span></span><button id="apply" disabled>INSTALL CHANGES</button></div>
   </section>
   <section>
+    <h3>MOVING AROUND</h3>
+    <div class="row"><span>RIGHT DRAG</span><div class="set" data-pref="right"><button data-v="look">LOOK AROUND</button><button data-v="pan">PAN</button></div></div>
+  </section>
+  <section>
     <h3>STARTING VIEW</h3>
     <div class="row"><span>LOOK</span><div class="set" data-pref="look"><button data-v="full">TEXTURED</button><button data-v="clay">CLAY</button><button data-v="wire">WIRE</button></div></div>
     <div class="row"><span>GRID</span><div class="set" data-pref="grid"><button data-v="on">ON</button><button data-v="off">OFF</button></div></div>
@@ -67,6 +72,28 @@
   </section>
 </dialog>
 
+<dialog id="help" aria-label="Controls">
+  <h2>CONTROLS <button id="done" title="Esc">CLOSE</button></h2>
+  <section>
+    <div class="row"><span>TURN</span><kbd>LEFT DRAG</kbd></div>
+    <div class="row"><span>LOOK AROUND</span><kbd>RIGHT DRAG</kbd></div>
+    <div class="row"><span>PAN</span><kbd>MIDDLE DRAG, SHIFT + LEFT DRAG</kbd></div>
+    <div class="row"><span>ZOOM</span><kbd>WHEEL</kbd></div>
+    <div class="row"><span>GO TO A SPOT</span><kbd>DOUBLE CLICK</kbd></div>
+    <div class="row"><span>FLY</span><kbd>W A S D</kbd></div>
+    <div class="row"><span>DOWN, UP</span><kbd>Q E</kbd></div>
+    <div class="row"><span>FLY FASTER</span><kbd>SHIFT</kbd></div>
+    <div class="row"><span>FLY SPEED</span><kbd>WHEEL DURING RIGHT DRAG</kbd></div>
+    <hr>
+    <div class="row"><span>SELECT A PART</span><kbd>CLICK</kbd></div>
+    <div class="row"><span>FIT THE PART OR MODEL</span><kbd>F</kbd></div>
+    <div class="row"><span>HIDE THE PART</span><kbd>H</kbd></div>
+    <div class="row"><span>NEXT MODEL</span><kbd>ARROW LEFT, ARROW RIGHT</kbd></div>
+    <div class="row"><span>SAVE PNG</span><kbd>P</kbd></div>
+  </section>
+</dialog>
+
+<div id="note"></div>
 <div id="msg"></div>
 <input id="pick" type="file" multiple hidden>
 <script>/*SCRIPT*/</script>

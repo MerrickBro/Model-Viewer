@@ -32,18 +32,29 @@ The app looks for a new [release](https://github.com/MerrickBro/Model-Viewer/rel
 
 UPDATE also works in automatic mode, for installing right away. The open model comes back afterwards.
 
+## Moving around
+
+| Input | Does |
+| --- | --- |
+| Left drag | Turn around the spot under the cursor |
+| Right drag | Look around, or pan (SETTINGS) |
+| Middle drag, Shift + left drag | Pan |
+| Wheel | Zoom to the cursor |
+| Double click | Go to that spot |
+| W A S D, Q E | Fly, down and up. Shift is faster, the wheel during a right drag sets the speed |
+
 ## Keys
 
 | Key | Does |
 | --- | --- |
 | Left, Right | Previous or next model in the folder |
 | 1, 2, 3 | Textured, clay, wire |
-| F | Fit |
+| F | Fit the selected part, or the model |
 | G, R, U | Grid, spin, flip up axis |
 | H, Esc | Hide the selected part, clear the selection |
 | Space | Play or pause animation |
-| S | Save PNG |
-| Comma | Settings |
+| P | Save PNG |
+| Comma, ? | Settings, controls |
 | Tab | Hide the panels |
 
 ## Blender files
