@@ -45,9 +45,10 @@ jobs:
         run: |
           dotnet build app/Model-Viewer.csproj -c Release -o out -p:FileVersion=$env:VERSION -p:InformationalVersion=$env:VERSION
           if ($LASTEXITCODE) { throw "build failed" }
-          New-Item -ItemType Directory -Force pkg/ui | Out-Null
+          New-Item -ItemType Directory -Force pkg/ui/ext | Out-Null
           Copy-Item out/Model-Viewer.exe, out/Model-Viewer.exe.config, out/Microsoft.Web.WebView2.Core.dll, out/Microsoft.Web.WebView2.WinForms.dll, out/runtimes/win-x64/native/WebView2Loader.dll, THIRD-PARTY.txt pkg/
           Copy-Item out/ui/index.html pkg/ui/
+          Copy-Item out/ui/ext/* pkg/ui/ext/
 
       - name: Installer
         shell: pwsh

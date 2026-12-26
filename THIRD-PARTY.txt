@@ -11,3 +11,9 @@ https://www.nuget.org/packages/Microsoft.Web.WebView2
 
 3270 font (subset), BSD 3-Clause and SIL Open Font License, Copyright 2011-2016 Ricardo Banffy and others
 https://github.com/rbanffy/3270font
+
+three-blockbench, MIT License (Blockbench expansion)
+https://www.npmjs.com/package/three-blockbench
+
+occt-import-js, LGPL 2.1, and Open CASCADE Technology, LGPL 2.1 with exception (CAD expansion, used unchanged; licenses in ui\ext)
+https://github.com/kovacsv/occt-import-js

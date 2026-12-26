@@ -15,12 +15,19 @@ namespace ModelViewer
     public class ViewerControl : UserControl
     {
         // --== VARIABLES ==--
-        public static readonly string[] Models = { ".obj", ".blend", ".glb", ".gltf", ".stl", ".fbx", ".ply", ".dae", ".3mf" };
+        public static readonly string AppDir = Path.GetDirectoryName(typeof(ViewerControl).Assembly.Location);
+        static readonly Dictionary<string, string[]> Expansions = new Dictionary<string, string[]>
+        {
+            { "blockbench", new[] { ".bbmodel" } },
+            { "cad", new[] { ".step", ".stp" } },
+            { "unity", new[] { ".unitypackage" } },
+        };
+        static readonly string[] Added = Expansions.Keys.Where(id => File.Exists(Path.Combine(AppDir, "ui", "ext", id + ".js"))).ToArray();
+        public static readonly string[] Models = new[] { ".obj", ".blend", ".glb", ".gltf", ".stl", ".fbx", ".ply", ".dae", ".3mf", ".vrm", ".vox", ".3ds", ".usdz" }.Concat(Added.SelectMany(id => Expansions[id])).ToArray();
         static readonly HashSet<string> Sides = new HashSet<string>(Models.Concat(new[] { ".mtl", ".bin", ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tga", ".avif", ".tif", ".tiff", ".dds" }), StringComparer.OrdinalIgnoreCase);
         const int MaxFiles = 4000;
         const string FileHost = "https://files.example/";
 
-        public static readonly string AppDir = Path.GetDirectoryName(typeof(ViewerControl).Assembly.Location);
         readonly bool preview;
         readonly WebView2 web = new WebView2();
         string pending, folder;
@@ -70,7 +77,7 @@ namespace ModelViewer
             core.AddWebResourceRequestedFilter(FileHost + "*", CoreWebView2WebResourceContext.All);
             core.WebResourceRequested += Serve;
             core.SetVirtualHostNameToFolderMapping("app.example", Path.Combine(AppDir, "ui"), CoreWebView2HostResourceAccessKind.Allow);
-            core.Navigate("https://app.example/index.html" + (preview ? "?preview" : ""));
+            core.Navigate("https://app.example/index.html?ext=" + string.Join(",", Added) + (preview ? "&preview" : ""));
         }
 
         static string LoaderDir()
@@ -163,6 +170,9 @@ namespace ModelViewer
         {
             using (var f = File.Create(png)) await web.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, f);
         }
+
+        // -= Names from the page, checked against the ones that exist =-
+        public static string Components(object list) { return string.Join(",", new[] { "main" }.Concat(((System.Collections.IEnumerable)list).Cast<string>().Where(Expansions.ContainsKey))); }
 
         // -= First model inside a folder =-
         public static string FirstModel(string dir)

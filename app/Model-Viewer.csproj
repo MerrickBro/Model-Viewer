@@ -26,5 +26,6 @@
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
     <Content Include="..\web\dist\index.html" Link="ui\index.html" CopyToOutputDirectory="Always" />
+    <Content Include="..\web\dist\ext\*" LinkBase="ui\ext" CopyToOutputDirectory="Always" />
   </ItemGroup>
 </Project>

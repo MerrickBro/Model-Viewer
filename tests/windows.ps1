@@ -15,6 +15,14 @@ function Check($ok, $what) { Write-Host $(if ($ok) { "PASS" } else { "FAIL" }) $
 $old = (Get-Item "HKLM:\Software\Classes\.obj" -ErrorAction SilentlyContinue).GetValue("")
 $p = Start-Process (Resolve-Path $Installer) -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LOG=$shots\install.log" -Wait -PassThru
 Check ($p.ExitCode -eq 0 -and (Test-Path $app)) "installs"
+$ext = "$env:ProgramFiles\Model-Viewer\ui\ext"
+$all = "blockbench", "cad", "unity"
+function Added { @($all | Where-Object { Test-Path "$ext\$_.js" }) -join "," }
+Check ((Added) -eq "") "a first install adds no expansions: $(Added)"
+$p = Start-Process (Resolve-Path $Installer) -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/COMPONENTS=main,$($all -join ',')" -Wait -PassThru
+Check ((Added) -eq ($all -join ",")) "adds the expansions asked for: $(Added)"
+$p = Start-Process (Resolve-Path $Installer) -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
+Check ((Added) -eq ($all -join ",")) "an update keeps them: $(Added)"
 
 # --== OPEN EVERY FORMAT ==--
 foreach ($f in Get-ChildItem $models -File | Where-Object Extension -ne ".json") {
@@ -64,7 +72,7 @@ public static class T {
 $iid = "{8895b1c6-b41f-4c1c-a562-0d564250836f}"
 
 # --== REGISTERED FOR EVERY TYPE ==--
-foreach ($x in ".obj", ".mtl", ".blend", ".glb", ".gltf", ".stl", ".fbx", ".ply", ".dae", ".3mf") {
+foreach ($x in ".obj", ".mtl", ".blend", ".glb", ".gltf", ".stl", ".fbx", ".ply", ".dae", ".3mf", ".vrm", ".vox", ".3ds", ".usdz", ".bbmodel", ".step", ".stp", ".unitypackage") {
   $exe = [T]::Assoc(2, $x, "open"); $ph = [T]::Assoc(16, $x, $iid)
   Check ($exe -eq $app) "double click $x -> $exe"
   Check ($ph -match "8D0F9C57") "preview $x -> $ph"
@@ -80,7 +88,7 @@ Check ([bool]$w) "double click opens Test Model.obj"
 Get-Process Model-Viewer -ErrorAction SilentlyContinue | Stop-Process -Force
 
 # --== PREVIEW THROUGH THE WINDOWS PREVIEW HOST ==--
-foreach ($n in "Test Model.obj", "Test Model.mtl", "scene.blend", "ring.glb") {
+foreach ($n in "Test Model.obj", "Test Model.mtl", "scene.blend", "ring.glb", "dog.bbmodel", "cube.step", "pack.unitypackage") {
   $t = try { [T]::Preview("8D0F9C57-3B0E-4E0B-9B53-6A1F7C2E4D90", "$models\$n", $log, "$shots\preview-$($n -replace '\W','-').png") } catch { "$_" }
   Check ($t -match "type, shown" -and $t -match "missing, 0") "previews $n`: $t"
 }
@@ -161,6 +169,14 @@ foreach ($mode in "off", "auto") {
 }
 $p = Start-Process (Resolve-Path $Installer) -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
 Check ((Installed) -eq [version]$env:VERSION) "installs over another version"
+
+# --== DROP AN EXPANSION ==--
+$p = Start-Process (Resolve-Path $Installer) -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/COMPONENTS=main,unity" -Wait -PassThru
+Check ((Added) -eq "unity") "removes expansions no longer picked: $(Added)"
+Check ([T]::Assoc(2, ".step", "open") -ne $app -and [T]::Assoc(16, ".step", $iid) -notmatch "8D0F9C57" -and [T]::Assoc(2, ".unitypackage", "open") -eq $app) ".step is let go, .unitypackage stays"
+$png = "$shots\without-cad.png"
+$p = Start-Process $app -ArgumentList "--shot", "`"$models\cube.step`"", "`"$png`"" -Wait -PassThru
+Check ((Get-Content "$png.txt" -Raw) -match "CAD expansion") "says which expansion is missing: $(Get-Content "$png.txt" -Raw)"
 
 # --== UNINSTALL ==--
 $p = Start-Process "$env:ProgramFiles\Model-Viewer\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru

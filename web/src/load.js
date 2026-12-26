@@ -8,11 +8,14 @@ import { FBXLoader } from "three/addons/loaders/FBXLoader.js";
 import { PLYLoader } from "three/addons/loaders/PLYLoader.js";
 import { ColladaLoader } from "three/addons/loaders/ColladaLoader.js";
 import { ThreeMFLoader } from "three/addons/loaders/3MFLoader.js";
+import { VOXLoader, buildMesh } from "three/addons/loaders/VOXLoader.js";
+import { TDSLoader } from "three/addons/loaders/TDSLoader.js";
+import { USDLoader } from "three/addons/loaders/USDLoader.js";
 import { loadBlend } from "./blendscene.js";
 import { parseMtl, makeMaterial } from "./mtl.js";
-import { ext } from "./files.js";
+import { ext, owner, ADDED, EXPANSIONS, MODELS } from "./files.js";
 
-export const Z_UP = new Set(["blend", "stl", "3mf"]);
+export const Z_UP = new Set(["blend", "stl", "3mf", "3ds", "step", "stp"]);
 const text = b => new TextDecoder().decode(b);
 const plain = o => new THREE.MeshStandardMaterial({ color: 0xb4bcc4, roughness: 0.6, side: THREE.DoubleSide, ...o });
 
@@ -45,7 +48,8 @@ const LOAD = {
   blend: (buf, f, files) => loadBlend(buf, files),
   async glb(buf, f, files) {
     const g = await new GLTFLoader(files.manager).setMeshoptDecoder(MeshoptDecoder).parseAsync(buf, "");
-    return { root: g.scene, clips: g.animations };
+    const ex = g.parser.json.extensions || {};
+    return { root: g.scene, clips: g.animations, back: !!ex.VRM };
   },
   stl(buf) {
     const g = new STLLoader().parse(buf);
@@ -60,8 +64,41 @@ const LOAD = {
   },
   dae(buf, f, files) { const d = new ColladaLoader(files.manager).parse(text(buf), ""); return { root: d.scene, clips: d.scene.animations }; },
   "3mf": (buf, f, files) => ({ root: new ThreeMFLoader(files.manager).parse(buf) }),
+  vox(buf) {
+    const v = new VOXLoader().parse(buf);
+    return { root: v.scene || new THREE.Group().add(...v.chunks.map(c => buildMesh(c))) };
+  },
+  "3ds": (buf, f, files) => ({ root: new TDSLoader(files.manager).parse(buf, "") }),
+  usdz: (buf, f, files) => new Promise((r, j) => new USDLoader(files.manager).parse(buf, "", root => r({ root, clips: root.animations }), j)),
 };
-LOAD.gltf = LOAD.glb;
+LOAD.gltf = LOAD.vrm = LOAD.glb;
+
+// --== EXPANSIONS ==--
+const UNPACK = {}, loading = {};
+window.viewerKit = { THREE, plain, MODELS, ext, add(id, kinds, unpack) { Object.assign(LOAD, kinds); if (unpack) UNPACK[id] = unpack; } };
+
+// -= Load an expansion the first time one of its files is opened =-
+function expansion(kind) {
+  const id = owner(kind);
+  if (!id) return null;
+  if (!ADDED.includes(id)) throw new Error(`it needs the ${EXPANSIONS[id].name} expansion, which is in settings`);
+  return loading[id] ??= new Promise((r, j) => {
+    const s = document.createElement("script");
+    s.src = `ext/${id}.js`;
+    s.onload = () => r(id);
+    s.onerror = () => { delete loading[id]; j(new Error(`the ${EXPANSIONS[id].name} expansion is missing, install Model-Viewer again`)); };
+    document.head.append(s);
+  });
+}
+
+// -= Packages: put their models in the list and hand back the first one =-
+export async function unpack(f, files) {
+  const id = await expansion(ext(f.name));
+  if (!UNPACK[id]) return null;
+  const models = files.mount(f, await UNPACK[id](await files.bytes(f), f, files));
+  if (!models.length) throw new Error("there are no 3D models in it");
+  return models.reduce((a, b) => b.size > a.size ? b : a);
+}
 
 // -= Older material kinds to the one the lighting is set up for =-
 function modern(m) {
@@ -78,7 +115,11 @@ function modern(m) {
 // -= Load, wait for textures, drop the ones that never came =-
 export async function open(f, files) {
   files.begin();
-  const kind = ext(f.name), res = await LOAD[kind](await files.bytes(f), f, files);
+  const kind = ext(f.name);
+  await expansion(kind);
+  if (!LOAD[kind]) throw new Error("this file type is not supported");
+  const res = await LOAD[kind](await files.bytes(f), f, files);
+  f.dress?.(res.root);
   await files.settled();
   const root = res.root, made = new Map();
   const up = m => made.get(m) || made.set(m, modern(m)).get(m);

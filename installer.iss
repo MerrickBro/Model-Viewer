@@ -36,8 +36,24 @@ Name: "assoc"; Description: "Open 3D models with Model-Viewer"
 Name: "assoc\blend"; Description: "Blender files (.blend) too"
 Name: "desktopicon"; Description: "Add a desktop shortcut"; Flags: unchecked
 
+[Types]
+Name: "pick"; Description: "Pick expansions"; Flags: iscustom
+
+[Components]
+Name: "main"; Description: "Model-Viewer"; Types: pick; Flags: fixed
+Name: "blockbench"; Description: "Blockbench expansion (BBMODEL)"
+Name: "cad"; Description: "CAD expansion (STEP, STP)"
+Name: "unity"; Description: "Unity package expansion (UNITYPACKAGE)"
+
+[InstallDelete]
+Type: filesandordirs; Name: "{app}\ui\ext"
+
 [Files]
-Source: "pkg\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "pkg\*"; DestDir: "{app}"; Excludes: "\ui\ext"; Components: main; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "pkg\ui\ext\blockbench.js"; DestDir: "{app}\ui\ext"; Components: blockbench; Flags: ignoreversion
+Source: "pkg\ui\ext\cad.*"; DestDir: "{app}\ui\ext"; Components: cad; Flags: ignoreversion
+Source: "pkg\ui\ext\occt-import-js.wasm"; DestDir: "{app}\ui\ext"; Components: cad; Flags: ignoreversion
+Source: "pkg\ui\ext\unity.js"; DestDir: "{app}\ui\ext"; Components: unity; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\Model-Viewer"; Filename: "{app}\Model-Viewer.exe"
@@ -75,7 +91,7 @@ Filename: "ms-settings:defaultapps?registeredAppMachine=Model-Viewer"; Descripti
 
 [Code]
 const
-  Kinds = 'obj,mtl,blend,glb,gltf,stl,fbx,ply,dae,3mf';
+  Kinds = 'obj,mtl,blend,glb,gltf,stl,fbx,ply,dae,3mf,vrm,vox,3ds,usdz,bbmodel,step,stp,unitypackage';
   Prev = 'Software\MerrickBro\Model-Viewer\Previous';
   Mine = 'ModelViewer.File';
 
@@ -144,11 +160,21 @@ begin
   RegDeleteKeyIfEmpty(HKLM, 'Software\Classes\' + Key);
 end;
 
+// -= The expansion a type belongs to =-
+function Owner(Ext: String): String;
+begin
+  Result := 'main';
+  if Ext = '.bbmodel' then Result := 'blockbench';
+  if (Ext = '.step') or (Ext = '.stp') then Result := 'cad';
+  if Ext = '.unitypackage' then Result := 'unity';
+end;
+
 // -= Every file type: double click and preview =-
 procedure EachKind(Install: Boolean);
 var
   Left, Ext, Shell: String;
   P: Integer;
+  Want: Boolean;
 begin
   Left := Kinds + ',';
   while Left <> '' do
@@ -157,7 +183,10 @@ begin
     Ext := '.' + Copy(Left, 1, P - 1);
     Delete(Left, 1, P);
     Shell := '\shellex\{8895b1c6-b41f-4c1c-a562-0d564250836f}';
-    if Install then
+    Want := Install;
+    if Want then
+      Want := WizardIsComponentSelected(Owner(Ext));
+    if Want then
     begin
       RegWriteStringValue(HKLM, 'Software\Classes\' + Ext + '\OpenWithProgids', Mine, '');
       RegWriteStringValue(HKLM, 'Software\MerrickBro\Model-Viewer\Capabilities\FileAssociations', Ext, Mine);
@@ -174,6 +203,7 @@ begin
       Give('SystemFileAssociations\' + Ext + Shell, '{#Clsid}');
       Give(Ext, Mine);
       RegDeleteValue(HKLM, 'Software\Classes\' + Ext + '\OpenWithProgids', Mine);
+      RegDeleteValue(HKLM, 'Software\MerrickBro\Model-Viewer\Capabilities\FileAssociations', Ext);
     end;
   end;
 end;

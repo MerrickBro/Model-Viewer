@@ -2,13 +2,23 @@
 
 3D model viewer for Windows. Double-click a model to open it, or pick it in File Explorer with the preview pane on (Alt+P).
 
-Opens OBJ (with MTL), BLEND, GLB, GLTF, STL, FBX, PLY, DAE and 3MF. Opening an MTL opens the OBJ that uses it. Textures are found in the model's folder and two folders below it.
+Opens OBJ (with MTL), BLEND, GLB, GLTF, STL, FBX, PLY, DAE, 3MF, VRM, VOX, 3DS and USDZ. Opening an MTL opens the OBJ that uses it. Textures are found in the model's folder and two folders below it.
 
 ## Install
 
 Run `Model-Viewer Installer.exe` from the [latest release](https://github.com/MerrickBro/Model-Viewer/releases/latest). If Windows still opens a type in another program, set it under Settings > Apps > Default apps > Model-Viewer.
 
 Windows blocks previews of files downloaded from the internet. Right-click the file, Properties, tick Unblock.
+
+## Expansions
+
+Tick them in the installer, or later under SETTINGS. Updates keep what you picked.
+
+| Expansion | Opens |
+| --- | --- |
+| Blockbench | BBMODEL, with textures and animations |
+| CAD | STEP, STP |
+| Unity packages | UNITYPACKAGE: the models inside, with the textures their materials use |
 
 ## Updates
 

@@ -118,6 +118,7 @@ namespace ModelViewer
                 Say(found != null ? "found" : "idle");
                 if (found != null) await Prepare(); else if (mode != "off") await Look(true);
             }
+            if (type == "expansions") await Change(ViewerControl.Components(m["list"]));
             if (type == "types") System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:defaultapps?registeredAppMachine=Model-Viewer") { UseShellExecute = true });
             if (type == "shown" || type == "failed") Text = m["name"] + " - Model-Viewer";
             if (shot == null || (type != "shown" && type != "failed")) return;
@@ -175,6 +176,18 @@ namespace ModelViewer
             Say("loading");
             try { Updater.Install(ready ?? await Updater.Fetch(found), current ?? ""); ready = null; Say("installing"); }
             catch (System.ComponentModel.Win32Exception) { Say("found"); }
+            catch (Exception) { Say("failed"); }
+            busy = false;
+        }
+
+        // -= Add or remove expansions: the installer runs again with the new list =-
+        async System.Threading.Tasks.Task Change(string components)
+        {
+            if (busy) return;
+            busy = true;
+            Say("loading");
+            try { Updater.Install(await Updater.Fetch(await Updater.Check(new Version(0, 0))), current ?? "", components); ready = null; Say("installing"); }
+            catch (System.ComponentModel.Win32Exception) { Say(found != null ? "found" : "idle"); }
             catch (Exception) { Say("failed"); }
             busy = false;
         }
