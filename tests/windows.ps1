@@ -91,9 +91,7 @@ Get-Process Model-Viewer -ErrorAction SilentlyContinue | Stop-Process -Force
 # --== EVERY TOOL, WITH REAL CLICKS IN THE APP ==--
 foreach ($i in 1..40) { if (-not (Get-Process msedgewebview2 -ErrorAction SilentlyContinue)) { break }; Start-Sleep -Milliseconds 500 }
 Write-Host "BROWSERS LEFT $(@(Get-Process msedgewebview2 -ErrorAction SilentlyContinue).Count)"
-$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=9333"
-$one = Start-Process $app -ArgumentList "`"$models\ring.glb`"" -WindowStyle Maximized -PassThru
-$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = ""
+$one = Start-Process $app -ArgumentList "--debug", "9333", "`"$models\ring.glb`"" -WindowStyle Maximized -PassThru
 foreach ($i in 1..60) { try { $null = Invoke-RestMethod "http://127.0.0.1:9333/json/version" -TimeoutSec 2; break } catch { Start-Sleep -Milliseconds 500 } }
 [T]::Screen("$shots\tools-start.png")
 $env:CDP = "9333"; $env:SHOTS = $shots

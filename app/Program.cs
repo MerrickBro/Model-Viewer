@@ -17,6 +17,7 @@ namespace ModelViewer
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             if (args.Length == 2 && args[0] == "--update-test") return UpdateTest(args[1]);
+            if (args.Length > 2 && args[0] == "--debug") { ViewerControl.Debug = int.Parse(args[1]); args = args.Skip(2).ToArray(); }
             if (args.Length > 2 && args[0] == "--as") { Updater.Now = new Version(args[1]); args = args.Skip(2).ToArray(); }
             var shot = args.Length == 3 && args[0] == "--shot" ? args[2] : null;
             var path = shot != null ? args[1] : args.FirstOrDefault();

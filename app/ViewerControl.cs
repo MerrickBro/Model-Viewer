@@ -37,6 +37,7 @@ namespace ModelViewer
         int opens;
         bool ready;
         static bool loaderSet;
+        public static int Debug;
 
         // -= A folder the page may read from while its model is open =-
         class Shared { public string Folder, Current; public HashSet<string> Files; }
@@ -65,7 +66,7 @@ namespace ModelViewer
         {
             if (!loaderSet) { CoreWebView2Environment.SetLoaderDllFolderPath(LoaderDir()); loaderSet = true; }
             Directory.CreateDirectory(dataDir);
-            var env = await CoreWebView2Environment.CreateAsync(null, dataDir);
+            var env = await CoreWebView2Environment.CreateAsync(null, dataDir, Debug > 0 ? new CoreWebView2EnvironmentOptions("--remote-debugging-port=" + Debug) : null);
             if (IsDisposed) return;
             await web.EnsureCoreWebView2Async(env);
             if (IsDisposed) return;
