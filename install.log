@@ -1,0 +1,181 @@
+﻿2026-12-26 09:59:49.390   Log opened. (Time zone: UTC+00:00)
+2026-12-26 09:59:49.390   Setup version: Inno Setup version 6.7.1
+2026-12-26 09:59:49.390   Original Setup EXE: D:\a\Model-Viewer\Model-Viewer\Model-Viewer Installer.exe
+2026-12-26 09:59:49.390   Setup command line: /SL5="$D01D0,3771403,892928,D:\a\Model-Viewer\Model-Viewer\Model-Viewer Installer.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=D:\a\Model-Viewer\Model-Viewer\shots\install.log 
+2026-12-26 09:59:49.390   Windows version: 10.0.26100
+2026-12-26 09:59:49.390   Windows architecture: x64 (64-bit)
+2026-12-26 09:59:49.390   Machine types supported by system: x86 x64
+2026-12-26 09:59:49.390   User privileges: Administrative
+2026-12-26 09:59:49.394   Administrative install mode: Yes
+2026-12-26 09:59:49.394   Install mode root key: HKEY_LOCAL_MACHINE
+2026-12-26 09:59:49.394   64-bit install mode: Yes
+2026-12-26 09:59:49.394   RedirectionGuard status for current process: Enabled in enforcing mode
+2026-12-26 09:59:49.394   Created protected temporary directory: C:\Users\RUNNER~1\AppData\Local\Temp\is-5XPGRXID2V.tmp
+2026-12-26 09:59:50.009   Starting the installation process.
+2026-12-26 09:59:50.011   Creating directory: C:\Program Files\Model-Viewer
+2026-12-26 09:59:50.011   Directory for uninstall files: C:\Program Files\Model-Viewer
+2026-12-26 09:59:50.011   Creating new uninstall log: C:\Program Files\Model-Viewer\unins000.dat
+2026-12-26 09:59:50.102   -- File entry --
+2026-12-26 09:59:50.102   Dest filename: C:\Program Files\Model-Viewer\unins000.exe
+2026-12-26 09:59:50.102   Non-default bitness: 32-bit
+2026-12-26 09:59:50.216   Time stamp of our file: 2026-12-26 09:59:49.026
+2026-12-26 09:59:50.216   Installing the file.
+2026-12-26 09:59:50.229   Successfully installed the file.
+2026-12-26 09:59:50.229   -- File entry --
+2026-12-26 09:59:50.231   Dest filename: C:\Program Files\Model-Viewer\Microsoft.Web.WebView2.Core.dll
+2026-12-26 09:59:50.231   Time stamp of our file: 2026-12-21 07:12:12.000
+2026-12-26 09:59:50.231   Installing the file.
+2026-12-26 09:59:50.247   Successfully installed the file.
+2026-12-26 09:59:50.247   -- File entry --
+2026-12-26 09:59:50.247   Dest filename: C:\Program Files\Model-Viewer\Microsoft.Web.WebView2.WinForms.dll
+2026-12-26 09:59:50.247   Time stamp of our file: 2026-12-21 07:12:24.000
+2026-12-26 09:59:50.247   Installing the file.
+2026-12-26 09:59:50.251   Successfully installed the file.
+2026-12-26 09:59:50.251   -- File entry --
+2026-12-26 09:59:50.251   Dest filename: C:\Program Files\Model-Viewer\Model-Viewer.exe
+2026-12-26 09:59:50.251   Time stamp of our file: 2026-12-26 09:59:42.000
+2026-12-26 09:59:50.251   Installing the file.
+2026-12-26 09:59:50.257   Successfully installed the file.
+2026-12-26 09:59:50.257   -- File entry --
+2026-12-26 09:59:50.257   Dest filename: C:\Program Files\Model-Viewer\Model-Viewer.exe.config
+2026-12-26 09:59:50.257   Time stamp of our file: 2026-12-26 09:59:38.000
+2026-12-26 09:59:50.257   Installing the file.
+2026-12-26 09:59:50.259   Successfully installed the file.
+2026-12-26 09:59:50.259   -- File entry --
+2026-12-26 09:59:50.259   Dest filename: C:\Program Files\Model-Viewer\THIRD-PARTY.txt
+2026-12-26 09:59:50.259   Time stamp of our file: 2026-12-26 09:59:06.000
+2026-12-26 09:59:50.259   Installing the file.
+2026-12-26 09:59:50.259   Successfully installed the file.
+2026-12-26 09:59:50.261   -- File entry --
+2026-12-26 09:59:50.261   Dest filename: C:\Program Files\Model-Viewer\WebView2Loader.dll
+2026-12-26 09:59:50.261   Time stamp of our file: 2026-12-21 07:12:24.000
+2026-12-26 09:59:50.261   Installing the file.
+2026-12-26 09:59:50.267   Successfully installed the file.
+2026-12-26 09:59:50.267   -- File entry --
+2026-12-26 09:59:50.267   Dest filename: C:\Program Files\Model-Viewer\ui\index.html
+2026-12-26 09:59:50.267   Time stamp of our file: 2026-12-26 09:59:18.000
+2026-12-26 09:59:50.267   Installing the file.
+2026-12-26 09:59:50.267   Creating directory: C:\Program Files\Model-Viewer\ui
+2026-12-26 09:59:50.292   Successfully installed the file.
+2026-12-26 09:59:50.292   -- File entry --
+2026-12-26 09:59:50.292   Dest filename: C:\Program Files\Model-Viewer\ui\tools.js
+2026-12-26 09:59:50.292   Time stamp of our file: 2026-12-26 09:59:18.000
+2026-12-26 09:59:50.292   Installing the file.
+2026-12-26 09:59:50.297   Successfully installed the file.
+2026-12-26 09:59:50.297   -- Icon entry --
+2026-12-26 09:59:50.297   Dest filename: C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Model-Viewer.lnk
+2026-12-26 09:59:50.297   Creating the icon.
+2026-12-26 09:59:50.701   Successfully created the icon.
+2026-12-26 09:59:50.706   -- Registry entry --
+2026-12-26 09:59:50.706   Key: HKEY_LOCAL_MACHINE\Software\Classes\ModelViewer.File
+2026-12-26 09:59:50.706   Creating or opening the key.
+2026-12-26 09:59:50.706   Creating or setting the value.
+2026-12-26 09:59:50.706   Successfully created or set the value.
+2026-12-26 09:59:50.706   -- Registry entry --
+2026-12-26 09:59:50.706   Key: HKEY_LOCAL_MACHINE\Software\Classes\ModelViewer.File\DefaultIcon
+2026-12-26 09:59:50.706   Creating or opening the key.
+2026-12-26 09:59:50.706   Creating or setting the value.
+2026-12-26 09:59:50.706   Successfully created or set the value.
+2026-12-26 09:59:50.706   -- Registry entry --
+2026-12-26 09:59:50.706   Key: HKEY_LOCAL_MACHINE\Software\Classes\ModelViewer.File\shell\open\command
+2026-12-26 09:59:50.707   Creating or opening the key.
+2026-12-26 09:59:50.707   Creating or setting the value.
+2026-12-26 09:59:50.707   Successfully created or set the value.
+2026-12-26 09:59:50.707   -- Registry entry --
+2026-12-26 09:59:50.707   Key: HKEY_LOCAL_MACHINE\Software\Classes\ModelViewer.File\shellex\{{8895b1c6-b41f-4c1c-a562-0d564250836f}
+2026-12-26 09:59:50.707   Creating or opening the key.
+2026-12-26 09:59:50.707   Creating or setting the value.
+2026-12-26 09:59:50.707   Successfully created or set the value.
+2026-12-26 09:59:50.707   -- Registry entry --
+2026-12-26 09:59:50.707   Key: HKEY_LOCAL_MACHINE\Software\MerrickBro
+2026-12-26 09:59:50.707   Creating or opening the key.
+2026-12-26 09:59:50.707   Successfully created the key.
+2026-12-26 09:59:50.707   -- Registry entry --
+2026-12-26 09:59:50.707   Key: HKEY_LOCAL_MACHINE\Software\MerrickBro\Model-Viewer
+2026-12-26 09:59:50.707   Creating or opening the key.
+2026-12-26 09:59:50.707   Successfully created the key.
+2026-12-26 09:59:50.707   -- Registry entry --
+2026-12-26 09:59:50.707   Key: HKEY_LOCAL_MACHINE\Software\MerrickBro\Model-Viewer\Capabilities
+2026-12-26 09:59:50.707   Value name: ApplicationName
+2026-12-26 09:59:50.707   Creating or opening the key.
+2026-12-26 09:59:50.707   Creating or setting the value.
+2026-12-26 09:59:50.707   Successfully created or set the value.
+2026-12-26 09:59:50.707   -- Registry entry --
+2026-12-26 09:59:50.707   Key: HKEY_LOCAL_MACHINE\Software\MerrickBro\Model-Viewer\Capabilities
+2026-12-26 09:59:50.707   Value name: ApplicationDescription
+2026-12-26 09:59:50.707   Creating or opening the key.
+2026-12-26 09:59:50.707   Creating or setting the value.
+2026-12-26 09:59:50.707   Successfully created or set the value.
+2026-12-26 09:59:50.707   -- Registry entry --
+2026-12-26 09:59:50.707   Key: HKEY_LOCAL_MACHINE\Software\RegisteredApplications
+2026-12-26 09:59:50.707   Value name: Model-Viewer
+2026-12-26 09:59:50.707   Creating or opening the key.
+2026-12-26 09:59:50.707   Creating or setting the value.
+2026-12-26 09:59:50.707   Successfully created or set the value.
+2026-12-26 09:59:50.707   -- Registry entry --
+2026-12-26 09:59:50.707   Key: HKEY_LOCAL_MACHINE\Software\Classes\AppID\{{2C5B7E31-94D6-4F0A-8B1E-D3A65F0C7B12}
+2026-12-26 09:59:50.707   Value name: DllSurrogate
+2026-12-26 09:59:50.707   Creating or opening the key.
+2026-12-26 09:59:50.707   Creating or setting the value.
+2026-12-26 09:59:50.707   Successfully created or set the value.
+2026-12-26 09:59:50.707   -- Registry entry --
+2026-12-26 09:59:50.707   Key: HKEY_LOCAL_MACHINE\Software\Classes\CLSID\{{8D0F9C57-3B0E-4E0B-9B53-6A1F7C2E4D90}
+2026-12-26 09:59:50.707   Creating or opening the key.
+2026-12-26 09:59:50.707   Creating or setting the value.
+2026-12-26 09:59:50.707   Successfully created or set the value.
+2026-12-26 09:59:50.707   -- Registry entry --
+2026-12-26 09:59:50.707   Key: HKEY_LOCAL_MACHINE\Software\Classes\CLSID\{{8D0F9C57-3B0E-4E0B-9B53-6A1F7C2E4D90}
+2026-12-26 09:59:50.707   Value name: AppID
+2026-12-26 09:59:50.707   Creating or opening the key.
+2026-12-26 09:59:50.707   Creating or setting the value.
+2026-12-26 09:59:50.707   Successfully created or set the value.
+2026-12-26 09:59:50.707   -- Registry entry --
+2026-12-26 09:59:50.707   Key: HKEY_LOCAL_MACHINE\Software\Classes\CLSID\{{8D0F9C57-3B0E-4E0B-9B53-6A1F7C2E4D90}\InprocServer32
+2026-12-26 09:59:50.707   Creating or opening the key.
+2026-12-26 09:59:50.707   Creating or setting the value.
+2026-12-26 09:59:50.707   Successfully created or set the value.
+2026-12-26 09:59:50.707   -- Registry entry --
+2026-12-26 09:59:50.707   Key: HKEY_LOCAL_MACHINE\Software\Classes\CLSID\{{8D0F9C57-3B0E-4E0B-9B53-6A1F7C2E4D90}\InprocServer32
+2026-12-26 09:59:50.707   Value name: ThreadingModel
+2026-12-26 09:59:50.707   Creating or opening the key.
+2026-12-26 09:59:50.708   Creating or setting the value.
+2026-12-26 09:59:50.708   Successfully created or set the value.
+2026-12-26 09:59:50.708   -- Registry entry --
+2026-12-26 09:59:50.708   Key: HKEY_LOCAL_MACHINE\Software\Classes\CLSID\{{8D0F9C57-3B0E-4E0B-9B53-6A1F7C2E4D90}\InprocServer32
+2026-12-26 09:59:50.708   Value name: Class
+2026-12-26 09:59:50.708   Creating or opening the key.
+2026-12-26 09:59:50.708   Creating or setting the value.
+2026-12-26 09:59:50.708   Successfully created or set the value.
+2026-12-26 09:59:50.708   -- Registry entry --
+2026-12-26 09:59:50.708   Key: HKEY_LOCAL_MACHINE\Software\Classes\CLSID\{{8D0F9C57-3B0E-4E0B-9B53-6A1F7C2E4D90}\InprocServer32
+2026-12-26 09:59:50.708   Value name: Assembly
+2026-12-26 09:59:50.708   Creating or opening the key.
+2026-12-26 09:59:50.708   Creating or setting the value.
+2026-12-26 09:59:50.708   Successfully created or set the value.
+2026-12-26 09:59:50.708   -- Registry entry --
+2026-12-26 09:59:50.708   Key: HKEY_LOCAL_MACHINE\Software\Classes\CLSID\{{8D0F9C57-3B0E-4E0B-9B53-6A1F7C2E4D90}\InprocServer32
+2026-12-26 09:59:50.708   Value name: RuntimeVersion
+2026-12-26 09:59:50.708   Creating or opening the key.
+2026-12-26 09:59:50.708   Creating or setting the value.
+2026-12-26 09:59:50.708   Successfully created or set the value.
+2026-12-26 09:59:50.708   -- Registry entry --
+2026-12-26 09:59:50.708   Key: HKEY_LOCAL_MACHINE\Software\Classes\CLSID\{{8D0F9C57-3B0E-4E0B-9B53-6A1F7C2E4D90}\InprocServer32
+2026-12-26 09:59:50.708   Value name: CodeBase
+2026-12-26 09:59:50.708   Creating or opening the key.
+2026-12-26 09:59:50.708   Creating or setting the value.
+2026-12-26 09:59:50.708   Successfully created or set the value.
+2026-12-26 09:59:50.708   -- Registry entry --
+2026-12-26 09:59:50.708   Key: HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\PreviewHandlers
+2026-12-26 09:59:50.708   Value name: {8D0F9C57-3B0E-4E0B-9B53-6A1F7C2E4D90}
+2026-12-26 09:59:50.708   Creating or opening the key.
+2026-12-26 09:59:50.708   Creating or setting the value.
+2026-12-26 09:59:50.708   Successfully created or set the value.
+2026-12-26 09:59:50.708   Saving uninstall information.
+2026-12-26 09:59:50.708   Creating new uninstall key: HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\Uninstall\{A2E9C6B4-71D3-4C58-9F0E-5B8D1C3E7A46}_is1
+2026-12-26 09:59:50.709   Writing uninstall key values.
+2026-12-26 09:59:50.709   Detected previous non administrative install? No
+2026-12-26 09:59:50.709   Detected previous administrative 32-bit install? No
+2026-12-26 09:59:50.717   Installation process succeeded.
+2026-12-26 09:59:50.729   Need to restart Windows? No
+2026-12-26 09:59:50.731   Deinitializing Setup.
+2026-12-26 09:59:50.735   Log closed.

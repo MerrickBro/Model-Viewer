@@ -1,0 +1,1 @@
+type=shown name=house.rbxmx triangles=1408 parts=9 missing=0 "lost=false losses=0 canvas=803x537 drawn=58"

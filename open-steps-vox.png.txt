@@ -1,0 +1,1 @@
+type=shown name=steps.vox triangles=152 parts=1 missing=0 "lost=false losses=0 canvas=803x537 drawn=58"
