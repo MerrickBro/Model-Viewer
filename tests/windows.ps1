@@ -88,6 +88,23 @@ Start-Sleep 8
 Check ([bool]$w) "double click opens Test Model.obj"
 Get-Process Model-Viewer -ErrorAction SilentlyContinue | Stop-Process -Force
 
+# --== EVERY TOOL, WITH REAL CLICKS IN THE APP ==--
+$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=9333"
+$one = Start-Process $app -ArgumentList "`"$models\ring.glb`"" -WindowStyle Maximized -PassThru
+$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = ""
+Start-Sleep 6
+$env:CDP = "9333"; $env:SHOTS = $shots
+node "$PSScriptRoot\tools.mjs" | Out-Host
+Check ($LASTEXITCODE -eq 0) "every tool works in the app"
+$one | Stop-Process -Force
+Start-Sleep 2
+foreach ($n in "ring.glb", "ring.stl") {
+  $png = "$shots\saved-$($n -replace '\W','-').png"
+  $p = Start-Process $app -ArgumentList "--shot", "`"$env:USERPROFILE\Downloads\$n`"", "`"$png`"" -Wait -PassThru
+  $txt = Get-Content "$png.txt" -Raw -ErrorAction SilentlyContinue
+  Check ($txt -match "type=shown" -and $txt -match "triangles=1164") "opens the saved $n`: $txt"
+}
+
 # --== PREVIEW THROUGH THE WINDOWS PREVIEW HOST ==--
 foreach ($n in "Test Model.obj", "Test Model.mtl", "scene.blend", "ring.glb", "dog.bbmodel", "cube.step", "house.rbxm", "pack.unitypackage") {
   $t = try { [T]::Preview("8D0F9C57-3B0E-4E0B-9B53-6A1F7C2E4D90", "$models\$n", $log, "$shots\preview-$($n -replace '\W','-').png") } catch { "$_" }

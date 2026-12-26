@@ -104,7 +104,8 @@ namespace ModelViewer
         async void OnTold(IDictionary<string, object> m)
         {
             var type = m["type"] as string;
-            if (type == "open") BeginInvoke((Action)Pick);
+            if (type == "open") BeginInvoke((Action)(() => Pick(Open)));
+            if (type == "compare") BeginInvoke((Action)(() => Pick(view.Compare)));
             if (type == "ready" && shot == null)
             {
                 Say("idle");
@@ -192,11 +193,11 @@ namespace ModelViewer
             busy = false;
         }
 
-        void Pick()
+        void Pick(Action<string> then)
         {
             var list = string.Join(";", ViewerControl.Models.Concat(new[] { ".mtl" }).Select(x => "*" + x));
             using (var d = new OpenFileDialog { Filter = "3D models|" + list + "|All files|*.*" })
-                if (d.ShowDialog(this) == DialogResult.OK) Open(d.FileName);
+                if (d.ShowDialog(this) == DialogResult.OK) then(d.FileName);
         }
     }
 }

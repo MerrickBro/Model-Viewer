@@ -6,12 +6,15 @@
     "build": "node build.mjs"
   },
   "dependencies": {
+    "mp4-muxer": "^5.2.2",
     "occt-import-js": "0.0.23",
     "three": "0.188.0",
     "three-blockbench": "0.1.0"
   },
   "devDependencies": {
     "esbuild": "^0.28.0",
-    "fzstd": "^0.1.1"
+    "fzstd": "^0.1.1",
+    "gifenc": "^1.0.3",
+    "playwright-core": "^1.66.1"
   }
 }

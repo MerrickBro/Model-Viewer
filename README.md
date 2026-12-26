@@ -43,6 +43,22 @@ UPDATE also works in automatic mode, for installing right away. The open model c
 | Double click | Go to that spot |
 | W A S D, Q E | Fly, down and up. Shift is faster, the wheel during a right drag sets the speed |
 
+The cube in the corner shows which way the camera faces. Click a side, edge or corner to look from there, or drag it to turn.
+
+## Tools
+
+| Tool | Does |
+| --- | --- |
+| MEASURE | Click two points for the distance, in the model's own units. It snaps to corners. |
+| SLICE | Cuts the model open from the front, side or top |
+| PULL APART | Moves the parts away from the middle |
+| COMPARE | A second model in the other half of the window, turning with the first |
+| ISOLATE | Shows only the selected part |
+| ONE TEXTURE | Shows only the colors, normals, roughness or another map |
+| SAVE | PNG, one full turn as GIF or MP4, or the shown parts as GLB, OBJ (zipped with its MTL and textures) or STL |
+
+GLB keeps animations. STL is saved with Z up. Files land in Downloads.
+
 ## Keys
 
 | Key | Does |
@@ -52,6 +68,7 @@ UPDATE also works in automatic mode, for installing right away. The open model c
 | F | Fit the selected part, or the model |
 | G, R, U | Grid, spin, flip up axis |
 | H, Esc | Hide the selected part, clear the selection |
+| M, X, T, C, I | Measure, slice, pull apart, compare, isolate |
 | Space | Play or pause animation |
 | P | Save PNG |
 | Comma, ? | Settings, controls |

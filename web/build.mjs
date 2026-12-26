@@ -24,6 +24,10 @@ fs.mkdirSync("dist/ext", { recursive: true });
 fs.writeFileSync("dist/index.html", page);
 console.log(`dist/index.html ${(page.length / 1024).toFixed(0)} KB`);
 
+const tools = await build({ ...base, entryPoints: ["src/tools.js"], plugins: [shared], loader: { ".css": "text", ".html": "text" } });
+fs.writeFileSync("dist/tools.js", tools.outputFiles[0].text);
+console.log(`dist/tools.js ${(tools.outputFiles[0].text.length / 1024).toFixed(0)} KB`);
+
 for (const f of fs.readdirSync("src/ext")) {
   const out = await build({ ...base, entryPoints: [`src/ext/${f}`], plugins: [shared] });
   fs.writeFileSync(`dist/ext/${f}`, out.outputFiles[0].text);
