@@ -239,6 +239,7 @@ async function beside(f, pool, file) {
     f = await v.unpack(f, pool) || f;
     const m = await v.openModel(f, pool);
     if (mine !== job) return;
+    if (m.details) throw new Error("this asset has no 3D parts to compare");
     drop();
     const list = [], hold = new THREE.Group();
     m.root.traverse(o => { if (o.isMesh || o.isPoints || o.isLine) list.push(o); });

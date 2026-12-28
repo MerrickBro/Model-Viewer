@@ -73,7 +73,7 @@ public static class T {
 $iid = "{8895b1c6-b41f-4c1c-a562-0d564250836f}"
 
 # --== REGISTERED FOR EVERY TYPE ==--
-foreach ($x in ".obj", ".mtl", ".blend", ".glb", ".gltf", ".stl", ".fbx", ".ply", ".dae", ".3mf", ".vrm", ".vox", ".3ds", ".usdz", ".bbmodel", ".step", ".stp", ".rbxm", ".rbxmx", ".mdl", ".unitypackage") {
+foreach ($x in ".obj", ".mtl", ".blend", ".glb", ".gltf", ".stl", ".fbx", ".ply", ".dae", ".3mf", ".vrm", ".vox", ".3ds", ".usdz", ".bbmodel", ".step", ".stp", ".rbxm", ".rbxmx", ".rbxl", ".rbxlx", ".mdl", ".unitypackage") {
   $exe = [T]::Assoc(2, $x, "open"); $ph = [T]::Assoc(16, $x, $iid)
   Check ($exe -eq $app) "double click $x -> $exe"
   Check ($ph -match "8D0F9C57") "preview $x -> $ph"
@@ -108,7 +108,7 @@ foreach ($n in "ring.glb", "ring.stl") {
 }
 
 # --== PREVIEW THROUGH THE WINDOWS PREVIEW HOST ==--
-foreach ($n in "Test Model.obj", "Test Model.mtl", "scene.blend", "ring.glb", "dog.bbmodel", "cube.step", "house.rbxm", "pack.unitypackage") {
+foreach ($n in "Test Model.obj", "Test Model.mtl", "scene.blend", "ring.glb", "dog.bbmodel", "cube.step", "house.rbxm", "parts.rbxl", "pack.unitypackage") {
   $t = try { [T]::Preview("8D0F9C57-3B0E-4E0B-9B53-6A1F7C2E4D90", "$models\$n", $log, "$shots\preview-$($n -replace '\W','-').png") } catch { "$_" }
   Check ($t -match "type, shown" -and $t -match "missing, 0") "previews $n`: $t"
 }

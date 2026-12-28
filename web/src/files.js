@@ -6,7 +6,7 @@ export const MODELS = ["obj", "blend", "glb", "gltf", "stl", "fbx", "ply", "dae"
 export const EXPANSIONS = {
   blockbench: { name: "BLOCKBENCH", kinds: ["bbmodel"] },
   cad: { name: "CAD", kinds: ["step", "stp"] },
-  roblox: { name: "ROBLOX", kinds: ["rbxm", "rbxmx"] },
+  roblox: { name: "ROBLOX", kinds: ["rbxm", "rbxmx", "rbxl", "rbxlx"] },
   source: { name: "SOURCE GAMES", kinds: ["mdl"] },
   unity: { name: "UNITY PACKAGES", kinds: ["unitypackage"] },
 };

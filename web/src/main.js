@@ -135,6 +135,34 @@ function drawGrid() {
 }
 
 // --== MODEL ==--
+// -= Inspect an asset that carries data without any 3D parts =-
+function details(f, info) {
+  tools?.toggle("pair", false);
+  listParts(); listGaps(); clips();
+  const panel = $("details");
+  panel.replaceChildren();
+  const add = (parent, tag, value) => {
+    const el = document.createElement(tag);
+    el.textContent = value;
+    parent.append(el);
+    return el;
+  };
+  add(panel, "h2", info.title);
+  add(panel, "p", info.description);
+  for (const [label, value] of info.rows) {
+    const row = add(panel, "div", "");
+    add(row, "span", label);
+    if (typeof value === "number") add(row, "meter", "").value = value;
+    add(row, "b", value);
+  }
+  panel.hidden = false;
+  $("name").textContent = document.title = f.name;
+  $("stats").textContent = info.title.toUpperCase();
+  say("");
+  draw();
+  tell({ type: "shown", name: f.name, triangles: 0, parts: 0, missing: 0, asset: info.title });
+}
+
 // -= Turn Z-up formats upright; the flip is remembered per format =-
 function upright() {
   const z = S.up[model.kind] ?? Z_UP.has(model.kind);
@@ -160,6 +188,7 @@ function look(list = S.parts) {
 async function show(f, stay) {
   const job = ++S.job;
   S.cur = f;
+  $("details").hidden = true;
   document.body.classList.remove("empty");
   say(`LOADING ${f.name.toUpperCase()}`);
   listFiles();
@@ -177,6 +206,7 @@ async function show(f, stay) {
     const m = await openModel(f, files);
     if (job !== S.job) return;
     clear();
+    if (m.details) return details(f, m.details);
     model = m;
     m.root.traverse(o => { if (o.isMesh || o.isPoints || o.isLine) S.parts.push(o); });
     holder.add(m.root);
@@ -194,7 +224,9 @@ async function show(f, stay) {
     $("name").textContent = f.name;
     const mates = f.from ? files.models.filter(x => x.from === f.from) : [];
     $("stats").textContent = `${mates.length > 1 ? `MODEL ${mates.indexOf(f) + 1} OF ${mates.length}  ` : ""}${num(tris)} TRIANGLES  ${num(S.parts.length)} ${S.parts.length === 1 ? "PART" : "PARTS"}  ${n(d.x)} x ${n(d.y)} x ${n(d.z)}`;
+    if (m.label) $("stats").textContent = m.label.toUpperCase() + "  " + $("stats").textContent;
     document.title = f.name;
+    if (!preview) m.fitMotion?.(box);
     mover?.fit(box);
     if (!stay) frame(DIRS.fit, box, true);
     drawGrid(); listParts(); listGaps(); clips();
@@ -438,6 +470,7 @@ const KEYS = {
 };
 addEventListener("keydown", e => {
   if (preview || tools?.busy || $("settings").open || $("help").open || e.ctrlKey || e.altKey || e.metaKey || e.target.tagName === "SELECT") return;
+  if (!$("details").hidden && !["ArrowLeft", "ArrowRight", "PageUp", "PageDown", "Tab", ",", "?"].includes(e.key)) return;
   if (model && mover.key(e)) return e.preventDefault();
   if (e.target.tagName === "INPUT" && (e.key.length > 1 && e.key !== "Escape" || e.key === " ")) return;
   const k = KEYS[e.key.toLowerCase()];

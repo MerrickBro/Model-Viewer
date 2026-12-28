@@ -69,6 +69,21 @@ label.row { cursor: pointer; white-space: pre; }
 kbd { font: inherit; color: var(--bright); }
 hr { border: 0; border-top: 1px solid var(--line); margin: 6px -9px; }
 
+/* --== ASSET DETAILS ==-- */
+body:has(#details:not([hidden])) :is(#right, #bar, #cube) { display: none; }
+#details { position: fixed; inset: 52px 12px 16px; margin: auto; height: fit-content; max-height: calc(100% - 80px); width: min(460px, 100% - 24px); background: var(--panel); border: 1px solid var(--frame); overflow: auto; overflow-wrap: anywhere; text-transform: uppercase; user-select: text; }
+body.preview #details { inset: 8px 8px 36px; max-height: calc(100% - 52px); }
+@media (min-width: 761px) and (max-width: 980px) { body:not(.preview, .bare) #details { left: 252px; } }
+#details h2, #details p, #details div { padding: 10px 14px; }
+#details h2 { font-size: 18px; }
+#details p { margin: 0; color: var(--muted); }
+#details div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; border-top: 1px solid var(--line); }
+#details b { color: var(--bright); font-weight: normal; margin-left: auto; }
+#details meter { margin-left: auto; width: 30%; }
+#details meter + b { margin-left: 0; min-width: 6ch; text-align: right; }
+#details meter::-webkit-meter-bar { background: var(--frame); border: none; border-radius: 0; }
+#details meter::-webkit-meter-optimum-value { background: var(--ok); }
+
 /* --== MESSAGE ==-- */
 #note { position: fixed; left: 50%; top: 56px; transform: translateX(-50%); padding: 4px 10px; background: var(--panel); border: 1px solid var(--frame); color: var(--ok); opacity: 0; transition: opacity .15s; pointer-events: none; }
 #note.on { opacity: 1; }

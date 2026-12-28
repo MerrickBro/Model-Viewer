@@ -18,7 +18,7 @@ Tick them in the installer, or later under SETTINGS. Updates keep what you picke
 | --- | --- |
 | Blockbench | BBMODEL, with textures and animations |
 | CAD | STEP, STP |
-| Roblox | RBXM, RBXMX: parts and unions stored in the file. Meshes and images kept on Roblox show as outlined boxes. |
+| Roblox | RBXM, RBXMX, RBXL, RBXLX with parts, unions, standalone animation previews and asset details |
 | Source games | MDL, with its VVD and VTX files beside it and textures from the `materials` folder next to `models` |
 | Unity packages | UNITYPACKAGE: the models inside, with the textures their materials use |
 
@@ -73,6 +73,14 @@ GLB keeps animations. STL is saved with Z up. Files land in Downloads.
 | P | Save PNG |
 | Comma, ? | Settings, controls |
 | Tab | Hide the panels |
+
+## Roblox files
+
+Models and places show parts and embedded unions, including standalone union assets. Places use the contents of Workspace. The viewer skips terrain and scripts. It works offline. Meshes stored on Roblox appear as outlines, and remote textures are omitted.
+
+Open a standalone KeyframeSequence or CurveAnimation and press Space to play. The preview skeleton uses saved joint offsets when available and estimates missing ones. Blue-green marks the left side and orange marks the right. Playback approximates easing. Curve playback supports position and Euler rotation channels. Saving a preview as GLB exports the preview skeleton.
+
+A held pose appears as a still. Facial poses show their control values. Animation references and hidden surface removal files show the asset IDs they refer to when available.
 
 ## Blender files
 

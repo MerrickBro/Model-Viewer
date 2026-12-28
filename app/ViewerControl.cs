@@ -20,7 +20,7 @@ namespace ModelViewer
         {
             { "blockbench", new[] { ".bbmodel" } },
             { "cad", new[] { ".step", ".stp" } },
-            { "roblox", new[] { ".rbxm", ".rbxmx" } },
+            { "roblox", new[] { ".rbxm", ".rbxmx", ".rbxl", ".rbxlx" } },
             { "source", new[] { ".mdl" } },
             { "unity", new[] { ".unitypackage" } },
         };

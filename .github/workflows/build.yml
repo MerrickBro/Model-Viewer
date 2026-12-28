@@ -32,6 +32,9 @@ jobs:
       - name: Blend reader test
         run: node tests/blend.mjs tests/models/scene.blend tests/models/scene.json
 
+      - name: Roblox reader test
+        run: node tests/roblox.mjs
+
       - name: Version
         shell: pwsh
         run: |
