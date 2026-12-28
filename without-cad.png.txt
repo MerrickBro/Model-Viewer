@@ -1,0 +1,1 @@
+type=failed name=cube.step why=it needs the CAD expansion, which is in settings "lost=false losses=0 canvas=803x537 drawn=57"
