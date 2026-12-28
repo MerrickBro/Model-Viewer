@@ -43,7 +43,7 @@ Name: "pick"; Description: "Pick expansions"; Flags: iscustom
 Name: "main"; Description: "Model-Viewer"; Types: pick; Flags: fixed
 Name: "blockbench"; Description: "Blockbench expansion (BBMODEL)"
 Name: "cad"; Description: "CAD expansion (STEP, STP)"
-Name: "roblox"; Description: "Roblox expansion (RBXM, RBXMX)"
+Name: "roblox"; Description: "Roblox expansion (RBXM, RBXMX, RBXL, RBXLX)"
 Name: "source"; Description: "Source games expansion (MDL)"
 Name: "unity"; Description: "Unity package expansion (UNITYPACKAGE)"
 
@@ -95,7 +95,7 @@ Filename: "ms-settings:defaultapps?registeredAppMachine=Model-Viewer"; Descripti
 
 [Code]
 const
-  Kinds = 'obj,mtl,blend,glb,gltf,stl,fbx,ply,dae,3mf,vrm,vox,3ds,usdz,bbmodel,step,stp,rbxm,rbxmx,mdl,unitypackage';
+  Kinds = 'obj,mtl,blend,glb,gltf,stl,fbx,ply,dae,3mf,vrm,vox,3ds,usdz,bbmodel,step,stp,rbxm,rbxmx,rbxl,rbxlx,mdl,unitypackage';
   Prev = 'Software\MerrickBro\Model-Viewer\Previous';
   Mine = 'ModelViewer.File';
 
@@ -170,7 +170,7 @@ begin
   Result := 'main';
   if Ext = '.bbmodel' then Result := 'blockbench';
   if (Ext = '.step') or (Ext = '.stp') then Result := 'cad';
-  if (Ext = '.rbxm') or (Ext = '.rbxmx') then Result := 'roblox';
+  if (Ext = '.rbxm') or (Ext = '.rbxmx') or (Ext = '.rbxl') or (Ext = '.rbxlx') then Result := 'roblox';
   if Ext = '.mdl' then Result := 'source';
   if Ext = '.unitypackage' then Result := 'unity';
 end;

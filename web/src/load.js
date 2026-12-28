@@ -119,6 +119,7 @@ export async function open(f, files) {
   await expansion(kind);
   if (!LOAD[kind]) throw new Error("this file type is not supported");
   const res = await LOAD[kind](await files.bytes(f), f, files);
+  if (res.details) return { details: res.details, kind };
   f.dress?.(res.root);
   await files.settled();
   const root = res.root, made = new Map();
@@ -135,5 +136,5 @@ export async function open(f, files) {
     }
   });
   if (!meshes) throw new Error("there are no meshes in it");
-  return { root, clips: res.clips || [], notes: res.notes || [], back: !!res.back, kind };
+  return { root, clips: res.clips || [], notes: res.notes || [], label: res.label, fitMotion: res.fitMotion, back: !!res.back, kind };
 }

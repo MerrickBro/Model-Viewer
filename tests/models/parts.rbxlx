@@ -1,0 +1,33 @@
+<roblox version="4">
+  <Item class="ServerStorage" referent="0">
+    <Properties>
+      <string name="Name">ServerStorage</string>
+    </Properties>
+    <Item class="Part" referent="1">
+      <Properties>
+        <string name="Name">Stored</string>
+        <Vector3 name="size">
+          <X>44</X>
+          <Y>44</Y>
+          <Z>44</Z>
+        </Vector3>
+      </Properties>
+    </Item>
+  </Item>
+  <Item class="Workspace" referent="2">
+    <Properties>
+      <string name="Name">Workspace</string>
+      <bool name="NeedsPivotMigration">false</bool>
+    </Properties>
+    <Item class="Part" referent="3">
+      <Properties>
+        <string name="Name">Displayed</string>
+        <Vector3 name="size">
+          <X>5</X>
+          <Y>3</Y>
+          <Z>2</Z>
+        </Vector3>
+      </Properties>
+    </Item>
+  </Item>
+</roblox>
